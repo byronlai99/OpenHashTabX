@@ -66,6 +66,7 @@ jobs:
           if ($clangExitCode -ne 0 -or $versionLine -notmatch '^clang version 23\.1\.6(?:\s|$)') {
             throw "Expected Clang 23.1.6 (exit code $clangExitCode) but received: [$versionLine]"
           }
+          Write-Host "Using pinned toolchain: $versionLine"
 
       - name: Build x64 OpenHashTab DLL only
         shell: pwsh
