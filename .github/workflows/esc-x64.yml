@@ -25,6 +25,27 @@ jobs:
           winget install --source winget --exact --id Microsoft.WindowsSDK.10.0.26100 --disable-interactivity --accept-source-agreements
           winget install --source winget --exact --id Microsoft.WindowsWDK.10.0.26100 --disable-interactivity --accept-source-agreements
           "WindowsTargetPlatformVersion=10.0.26100.0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      
+      - name: Install pinned LLVM 23.1.6
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $llvmRoot = Join-Path $env:RUNNER_TEMP 'LLVM-23.1.6'
+          winget install --source winget --exact --id LLVM.LLVM --version 23.1.6 --location $llvmRoot --disable-interactivity --accept-package-agreements --accept-source-agreements
+          if ($LASTEXITCODE -ne 0) { throw "LLVM 23.1.6 installation failed: $LASTEXITCODE" }
+
+          $llvmBin = Join-Path $llvmRoot 'bin'
+          foreach ($tool in @('clang-cl.exe', 'llvm-rc.exe', 'lld-link.exe')) {
+            $toolPath = Join-Path $llvmBin $tool
+            if (-not (Test-Path $toolPath)) { throw "Pinned LLVM tool not found: $toolPath" }
+          }
+
+          $clangCl = Join-Path $llvmBin 'clang-cl.exe'
+          $versionLine = (& $clangCl --version 2>&1 | Select-Object -First 1)
+          if ($LASTEXITCODE -ne 0 -or $versionLine -notmatch 'clang version 23\.1\.6') {
+            throw "Expected Clang 23.1.6 but received: $versionLine"
+          }
+          Write-Host "Using pinned toolchain: $versionLine"
 
       - name: Build x64 OpenHashTab DLL only
         shell: pwsh
@@ -38,10 +59,10 @@ jobs:
 
           $cmake = (Get-Command cmake -ErrorAction Stop).Source
           $ninja = (Get-Command ninja -ErrorAction Stop).Source
-          $clang = (Get-Command clang -ErrorAction Stop).Source
-          $llvm = Split-Path $clang -Parent
+          $llvm = Join-Path $env:RUNNER_TEMP 'LLVM-23.1.6\bin'
           $clangCl = Join-Path $llvm 'clang-cl.exe'
           $llvmRc = Join-Path $llvm 'llvm-rc.exe'
+          $lldLink = Join-Path $llvm 'lld-link.exe'
           $vcvars = Join-Path $vsRoot 'VC\Auxiliary\Build\vcvars64.bat'
           if (-not (Test-Path $vcvars)) { throw "Missing $vcvars" }
           foreach ($tool in @($clangCl, $llvmRc)) {
@@ -88,7 +109,7 @@ jobs:
 
           $env:CFLAGS = '--target=x86_64-pc-windows-msvc'
           $env:CXXFLAGS = '--target=x86_64-pc-windows-msvc'
-          $env:LDFLAGS = '--target=x86_64-pc-windows-msvc'
+          $env:LDFLAGS = '--target=x86_64-pc-windows-msvc -fuse-ld=lld'
           $env:CC = $clangCl
           $env:CXX = $clangCl
           $env:RC = $llvmRc
@@ -136,7 +157,8 @@ jobs:
               "-DOHT_FLAVOR=$flavor",
               '-DCMAKE_BUILD_TYPE=Release',
               "-DCMAKE_MAKE_PROGRAM=$ninja",
-              "-DCMAKE_MT=$mt"
+              "-DCMAKE_MT=$mt",
+              "-DCMAKE_LINKER=$lldLink"
             )
             & $cmake @algArgs
             if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for ${flavor}: $LASTEXITCODE" }
@@ -161,6 +183,7 @@ jobs:
             '-DCMAKE_BUILD_TYPE=Release',
             "-DCMAKE_MAKE_PROGRAM=$ninja",
             "-DCMAKE_MT=$mt",
+            "-DCMAKE_LINKER=$lldLink",
             "-DOHT_ALGORITHMS_INSTALL_DIR=$algDir",
             "-DOHT_ALGORITHMS_INCLUDE_DIR=$(Join-Path $PWD 'Algorithms')",
             "-DOHT_LOCALES_DIR=$(Join-Path $PWD 'Localization')",
