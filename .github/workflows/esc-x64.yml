@@ -97,17 +97,29 @@ jobs:
           $env:LIBPATH += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
           $env:PATH += ";$sdkDir\bin\$sdkVer\x64"
 
-          # mt.exe is supplied by the Windows SDK, not by the default runner PATH.
-          $mt = (Get-Command mt -ErrorAction Stop).Source
+          # Resolve mt.exe directly from the selected SDK version instead of relying on PATH lookup.
+          $sdkBin = Join-Path $sdkDir "bin\$sdkVer\x64"
+          $mt = Join-Path $sdkBin 'mt.exe'
           foreach ($sdkPath in @(
             "$sdkDir\Include\$sdkVer\shared",
             "$sdkDir\Include\$sdkVer\ucrt",
             "$sdkDir\Include\$sdkVer\um",
             "$sdkDir\Lib\$sdkVer\ucrt\x64",
             "$sdkDir\Lib\$sdkVer\um\x64",
-            "$sdkDir\bin\$sdkVer\x64"
+            $sdkBin,
+            $mt
           )) {
             if (-not (Test-Path $sdkPath)) { throw "Required Windows SDK path not found: $sdkPath" }
+          }
+
+          foreach ($sourcePath in @(
+            'Algorithms\CMakeLists.txt',
+            'OpenHashTab\CMakeLists.txt',
+            'Localization\CMakeLists.txt'
+          )) {
+            if (-not (Test-Path (Join-Path $PWD $sourcePath))) {
+              throw "Required source file not found: $sourcePath"
+            }
           }
 
           $algDir = Join-Path $PWD 'install\algorithms'
