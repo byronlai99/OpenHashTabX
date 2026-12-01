@@ -33,7 +33,7 @@ jobs:
           $llvmRoot = Join-Path $env:RUNNER_TEMP 'LLVM-23.1.6'
           # The windows-2025 image may include an older LLVM package installed
           # with a different installer technology. Remove it before pinning the MSI.
-          winget uninstall --exact --id LLVM.LLVM --silent --disable-interactivity
+          winget uninstall --source winget --exact --id LLVM.LLVM --silent --disable-interactivity --accept-source-agreements
           if ($LASTEXITCODE -ne 0) { throw "Existing LLVM package uninstall failed: $LASTEXITCODE" }
           winget install --source winget --exact --id LLVM.LLVM --version 23.1.6 --location $llvmRoot --disable-interactivity --accept-package-agreements --accept-source-agreements
           if ($LASTEXITCODE -ne 0) { throw "LLVM 23.1.6 installation failed: $LASTEXITCODE" }
