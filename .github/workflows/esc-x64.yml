@@ -1,6 +1,9 @@
 name: OpenHashTab Esc x64 DLL
 
 on:
+  push:
+    branches:
+      - feature/escape-close-x64-dll
   workflow_dispatch:
 
 permissions:
@@ -40,6 +43,7 @@ jobs:
           $ninja = (Get-Command ninja -ErrorAction Stop).Source
           $clang = (Get-Command clang -ErrorAction Stop).Source
           $llvm = Split-Path $clang -Parent
+          $mt = (Get-Command mt -ErrorAction Stop).Source
           $vcvars = Join-Path $vsRoot 'VC\Auxiliary\Build\vcvars64.bat'
           if (-not (Test-Path $vcvars)) { throw "Missing $vcvars" }
 
@@ -62,29 +66,57 @@ jobs:
           $env:LIBPATH += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
           $env:PATH += ";$sdkDir\bin\$sdkVer\x64"
 
-          $algDir = Join-Path $PWD 'OpenHashTab\AlgorithmsDlls'
+          $algDir = Join-Path $PWD 'install\algorithms'
+          New-Item -ItemType Directory -Force -Path $algDir | Out-Null
+
+          # Build the x64 algorithm DLLs required by the main OpenHashTab DLL.
+          foreach ($flavor in @('SSE2', 'AVX2', 'AVX512')) {
+            $algBuild = Join-Path $PWD "build\algorithms-$flavor"
+            $algArgs = @(
+              '-G','Ninja',
+              '-S','Algorithms',
+              '-B',$algBuild,
+              '--install-prefix',$algDir,
+              "-DOHT_FLAVOR=$flavor",
+              '-DCMAKE_BUILD_TYPE=Release',
+              "-DCMAKE_MAKE_PROGRAM=$ninja",
+              "-DCMAKE_MT=$mt"
+            )
+            & $cmake @algArgs
+            if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $flavor: $LASTEXITCODE" }
+            & $cmake --build $algBuild
+            if ($LASTEXITCODE -ne 0) { throw "Algorithm build failed for $flavor: $LASTEXITCODE" }
+            & $cmake --install $algBuild
+            if ($LASTEXITCODE -ne 0) { throw "Algorithm install failed for $flavor: $LASTEXITCODE" }
+            if (-not (Test-Path (Join-Path $algDir "AlgorithmsDll_$flavor.dll"))) {
+              throw "Missing AlgorithmsDll_$flavor.dll after install."
+            }
+            if (-not (Test-Path (Join-Path $algDir "AlgorithmsDll_$flavor.lib"))) {
+              throw "Missing AlgorithmsDll_$flavor.lib after install."
+            }
+          }
+
           $buildRoot = Join-Path $PWD 'build\esc-x64'
           New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
-
           $cmakeArgs = @(
             '-G','Ninja',
             '-S','OpenHashTab',
             '-B',$buildRoot,
             '-DCMAKE_BUILD_TYPE=Release',
             "-DCMAKE_MAKE_PROGRAM=$ninja",
-            "-DCMAKE_MT=$((Get-Command mt -ErrorAction Stop).Source)",
+            "-DCMAKE_MT=$mt",
             "-DOHT_ALGORITHMS_INSTALL_DIR=$algDir",
-            "-DOHT_ALGORITHMS_INCLUDE_DIR=$(Join-Path $PWD 'OpenHashTab\Algorithms')",
-            "-DOHT_LOCALES_DIR=$(Join-Path $PWD 'OpenHashTab\Localization')",
+            "-DOHT_ALGORITHMS_INCLUDE_DIR=$(Join-Path $PWD 'Algorithms')",
+            "-DOHT_LOCALES_DIR=$(Join-Path $PWD 'Localization')",
             '-DCI_VERSION=3.1.1-Esc',
             '-DCI_VERSION_MAJOR=3',
             '-DCI_VERSION_MINOR=1',
             '-DCI_VERSION_PATCH=1'
           )
           & $cmake @cmakeArgs
-          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "OpenHashTab CMake configure failed: $LASTEXITCODE" }
           & $cmake --build $buildRoot --target OpenHashTab
-          if ($LASTEXITCODE -ne 0) { throw "DLL build failed: $LASTEXITCODE" }
+          if ($LASTEXITCODE -ne 0) { throw "OpenHashTab DLL build failed: $LASTEXITCODE" }
 
           $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
           if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
