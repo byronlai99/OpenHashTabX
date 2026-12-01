@@ -306,6 +306,13 @@ void MainDialog::UpdateDefaultStatus(bool force_reset) {
 INT_PTR MainDialog::DlgProc(UINT msg, WPARAM wparam, LPARAM lparam) {
   DebugMsg("DlgProc uMsg: %04X wParam: %08X lParam: %016X\n", msg, wparam, lparam);
 
+  // Close only this OpenHashTab window when Escape is pressed.
+  // Keep the existing WM_CLOSE path so hash tasks are cancelled and cleaned up.
+  if (msg == WM_KEYDOWN && wparam == VK_ESCAPE) {
+    SendMessageW(_hwnd, WM_CLOSE, 0, 0);
+    return TRUE;
+  }
+
   // clang-format off
   constexpr static wnd::MessageMatcher<MainDialog> matchers[] = {
     { &MainDialog::OnInitDialog,        WM_INITDIALOG },
