@@ -83,11 +83,11 @@ jobs:
               "-DCMAKE_MT=$mt"
             )
             & $cmake @algArgs
-            if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for $flavor: $LASTEXITCODE" }
+            if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for ${flavor}: $LASTEXITCODE" }
             & $cmake --build $algBuild
-            if ($LASTEXITCODE -ne 0) { throw "Algorithm build failed for $flavor: $LASTEXITCODE" }
+            if ($LASTEXITCODE -ne 0) { throw "Algorithm build failed for ${flavor}: $LASTEXITCODE" }
             & $cmake --install $algBuild
-            if ($LASTEXITCODE -ne 0) { throw "Algorithm install failed for $flavor: $LASTEXITCODE" }
+            if ($LASTEXITCODE -ne 0) { throw "Algorithm install failed for ${flavor}: $LASTEXITCODE" }
             if (-not (Test-Path (Join-Path $algDir "AlgorithmsDll_$flavor.dll"))) {
               throw "Missing AlgorithmsDll_$flavor.dll after install."
             }
