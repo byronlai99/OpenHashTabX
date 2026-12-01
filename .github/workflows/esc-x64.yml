@@ -1,0 +1,100 @@
+name: OpenHashTab Esc x64 DLL
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Install Windows SDK
+        shell: pwsh
+        run: |
+          winget install --source winget --exact --id Microsoft.WindowsSDK.10.0.26100 --disable-interactivity --accept-source-agreements
+          winget install --source winget --exact --id Microsoft.WindowsWDK.10.0.26100 --disable-interactivity --accept-source-agreements
+          "WindowsTargetPlatformVersion=10.0.26100.0" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Build x64 OpenHashTab DLL only
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vsRoot = & vswhere -property installationPath
+          if (-not $vsRoot) { throw 'Visual Studio Build Tools not found on runner.' }
+
+          $sdkVer = $env:WindowsTargetPlatformVersion
+          $sdkDir = $env:WindowsSdkDir
+          if (-not $sdkDir) {
+            $sdkDir = (Get-Item 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows').GetValue('CurrentInstallFolder')
+          }
+
+          $cmake = (Get-Command cmake -ErrorAction Stop).Source
+          $ninja = (Get-Command ninja -ErrorAction Stop).Source
+          $clang = (Get-Command clang -ErrorAction Stop).Source
+          $llvm = Split-Path $clang -Parent
+          $vcvars = Join-Path $vsRoot 'VC\Auxiliary\Build\vcvars64.bat'
+          if (-not (Test-Path $vcvars)) { throw "Missing $vcvars" }
+
+          $cmd = "`"$vcvars`" >nul && set"
+          $envLines = & cmd.exe /c $cmd
+          foreach ($line in $envLines) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2]
+            }
+          }
+
+          $env:CFLAGS = '--target=x86_64-pc-windows-msvc'
+          $env:CXXFLAGS = '--target=x86_64-pc-windows-msvc'
+          $env:LDFLAGS = '--target=x86_64-pc-windows-msvc'
+          $env:CC = Join-Path $llvm 'clang-cl.exe'
+          $env:CXX = Join-Path $llvm 'clang-cl.exe'
+          $env:RC = Join-Path $llvm 'llvm-rc.exe'
+          $env:INCLUDE += ";$sdkDir\Include\$sdkVer\shared;$sdkDir\Include\$sdkVer\ucrt;$sdkDir\Include\$sdkVer\um"
+          $env:LIB += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
+          $env:LIBPATH += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
+          $env:PATH += ";$sdkDir\bin\$sdkVer\x64"
+
+          $algDir = Join-Path $PWD 'OpenHashTab\AlgorithmsDlls'
+          $buildRoot = Join-Path $PWD 'build\esc-x64'
+          New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
+
+          $cmakeArgs = @(
+            '-G','Ninja',
+            '-S','OpenHashTab',
+            '-B',$buildRoot,
+            '-DCMAKE_BUILD_TYPE=Release',
+            "-DCMAKE_MAKE_PROGRAM=$ninja",
+            "-DCMAKE_MT=$((Get-Command mt -ErrorAction Stop).Source)",
+            "-DOHT_ALGORITHMS_INSTALL_DIR=$algDir",
+            "-DOHT_ALGORITHMS_INCLUDE_DIR=$(Join-Path $PWD 'OpenHashTab\Algorithms')",
+            "-DOHT_LOCALES_DIR=$(Join-Path $PWD 'OpenHashTab\Localization')",
+            '-DCI_VERSION=3.1.1-Esc',
+            '-DCI_VERSION_MAJOR=3',
+            '-DCI_VERSION_MINOR=1',
+            '-DCI_VERSION_PATCH=1'
+          )
+          & $cmake @cmakeArgs
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed: $LASTEXITCODE" }
+          & $cmake --build $buildRoot --target OpenHashTab
+          if ($LASTEXITCODE -ne 0) { throw "DLL build failed: $LASTEXITCODE" }
+
+          $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
+          if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
+          New-Item -ItemType Directory -Force -Path 'out' | Out-Null
+          Copy-Item $dll 'out\OpenHashTab64.dll'
+          Get-FileHash 'out\OpenHashTab64.dll' -Algorithm SHA256 | Format-List | Out-String | Write-Host
+
+      - name: Upload single replacement DLL
+        uses: actions/upload-artifact@v5
+        with:
+          name: OpenHashTab64-Esc
+          path: out/OpenHashTab64.dll
+          if-no-files-found: error
