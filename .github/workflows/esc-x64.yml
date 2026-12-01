@@ -59,11 +59,13 @@ jobs:
           }
 
           $clangCl = Join-Path $llvmBin 'clang-cl.exe'
-          $versionLine = (& $clangCl --version 2>&1 | Select-Object -First 1)
-          if ($LASTEXITCODE -ne 0 -or -not $versionLine.StartsWith('clang version 23.1.6')) {
-            throw "Expected Clang 23.1.6 but received: $versionLine"
+          $versionOutput = & $clangCl --version 2>&1
+          $clangExitCode = $LASTEXITCODE
+          $versionLine = [string](@($versionOutput)[0])
+          $versionLine = $versionLine.TrimStart([char]0xFEFF).Trim()
+          if ($clangExitCode -ne 0 -or $versionLine -notmatch '^clang version 23\.1\.6(?:\s|$)') {
+            throw "Expected Clang 23.1.6 (exit code $clangExitCode) but received: [$versionLine]"
           }
-          Write-Host "Using pinned toolchain: $versionLine"
 
       - name: Build x64 OpenHashTab DLL only
         shell: pwsh
