@@ -115,7 +115,7 @@ jobs:
           foreach ($sourcePath in @(
             'Algorithms\CMakeLists.txt',
             'OpenHashTab\CMakeLists.txt',
-            'Localization\CMakeLists.txt'
+            'Localization\en-US.json'
           )) {
             if (-not (Test-Path (Join-Path $PWD $sourcePath))) {
               throw "Required source file not found: $sourcePath"
