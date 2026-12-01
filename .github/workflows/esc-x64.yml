@@ -34,10 +34,7 @@ jobs:
           if (-not $vsRoot) { throw 'Visual Studio Build Tools not found on runner.' }
 
           $sdkVer = $env:WindowsTargetPlatformVersion
-          $sdkDir = $env:WindowsSdkDir
-          if (-not $sdkDir) {
-            $sdkDir = (Get-Item 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows').GetValue('CurrentInstallFolder')
-          }
+          if (-not $sdkVer) { throw 'WindowsTargetPlatformVersion was not provided by the SDK install step.' }
 
           $cmake = (Get-Command cmake -ErrorAction Stop).Source
           $ninja = (Get-Command ninja -ErrorAction Stop).Source
@@ -54,10 +51,119 @@ jobs:
           $cmd = "`"$vcvars`" >nul && set"
           $envLines = & cmd.exe /c $cmd
           foreach ($line in $envLines) {
-            if ($line -match '^([^=]+)=(.*)$') {
+            if ($line -match '^([^=]+)=(.*)
+          $env:CXXFLAGS = '--target=x86_64-pc-windows-msvc'
+          $env:LDFLAGS = '--target=x86_64-pc-windows-msvc'
+          $env:CC = $clangCl
+          $env:CXX = $clangCl
+          $env:RC = $llvmRc
+          $env:INCLUDE += ";$sdkDir\Include\$sdkVer\shared;$sdkDir\Include\$sdkVer\ucrt;$sdkDir\Include\$sdkVer\um"
+          $env:LIB += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
+          $env:LIBPATH += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
+          $env:PATH += ";$sdkDir\bin\$sdkVer\x64"
+
+          # mt.exe is supplied by the selected Windows SDK version.
+          $mt = Join-Path $sdkDir "bin\$sdkVer\x64\mt.exe"
+          foreach ($sdkPath in @(
+            "$sdkDir\Include\$sdkVer\shared",
+            "$sdkDir\Include\$sdkVer\ucrt",
+            "$sdkDir\Include\$sdkVer\um",
+            "$sdkDir\Lib\$sdkVer\ucrt\x64",
+            "$sdkDir\Lib\$sdkVer\um\x64",
+            "$sdkDir\bin\$sdkVer\x64",
+            $mt
+          )) {
+            if (-not (Test-Path $sdkPath)) { throw "Required Windows SDK path not found: $sdkPath" }
+          }
+          $mt = (Resolve-Path $mt).Path
+
+          $algDir = Join-Path $PWD 'install\algorithms'
+          New-Item -ItemType Directory -Force -Path $algDir | Out-Null
+
+          # Build the x64 algorithm DLLs required by the main OpenHashTab DLL.
+          foreach ($flavor in @('SSE2', 'AVX2', 'AVX512')) {
+            $algBuild = Join-Path $PWD "build\algorithms-$flavor"
+            $algArgs = @(
+              '-G','Ninja',
+              '-S','Algorithms',
+              '-B',$algBuild,
+              '--install-prefix',$algDir,
+              "-DOHT_FLAVOR=$flavor",
+              '-DCMAKE_BUILD_TYPE=Release',
+              "-DCMAKE_MAKE_PROGRAM=$ninja",
+              "-DCMAKE_MT=$mt"
+            )
+            & $cmake @algArgs
+            if ($LASTEXITCODE -ne 0) { throw "CMake configure failed for ${flavor}: $LASTEXITCODE" }
+            & $cmake --build $algBuild
+            if ($LASTEXITCODE -ne 0) { throw "Algorithm build failed for ${flavor}: $LASTEXITCODE" }
+            & $cmake --install $algBuild
+            if ($LASTEXITCODE -ne 0) { throw "Algorithm install failed for ${flavor}: $LASTEXITCODE" }
+            if (-not (Test-Path (Join-Path $algDir "AlgorithmsDll_$flavor.dll"))) {
+              throw "Missing AlgorithmsDll_$flavor.dll after install."
+            }
+            if (-not (Test-Path (Join-Path $algDir "AlgorithmsDll_$flavor.lib"))) {
+              throw "Missing AlgorithmsDll_$flavor.lib after install."
+            }
+          }
+
+          $buildRoot = Join-Path $PWD 'build\esc-x64'
+          New-Item -ItemType Directory -Force -Path $buildRoot | Out-Null
+          $cmakeArgs = @(
+            '-G','Ninja',
+            '-S','OpenHashTab',
+            '-B',$buildRoot,
+            '-DCMAKE_BUILD_TYPE=Release',
+            "-DCMAKE_MAKE_PROGRAM=$ninja",
+            "-DCMAKE_MT=$mt",
+            "-DOHT_ALGORITHMS_INSTALL_DIR=$algDir",
+            "-DOHT_ALGORITHMS_INCLUDE_DIR=$(Join-Path $PWD 'Algorithms')",
+            "-DOHT_LOCALES_DIR=$(Join-Path $PWD 'Localization')",
+            '-DCI_VERSION=3.1.1-Esc',
+            '-DCI_VERSION_MAJOR=3',
+            '-DCI_VERSION_MINOR=1',
+            '-DCI_VERSION_PATCH=1'
+          )
+          & $cmake @cmakeArgs
+          if ($LASTEXITCODE -ne 0) { throw "OpenHashTab CMake configure failed: $LASTEXITCODE" }
+          & $cmake --build $buildRoot --target OpenHashTab
+          if ($LASTEXITCODE -ne 0) { throw "OpenHashTab DLL build failed: $LASTEXITCODE" }
+
+          $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
+          if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
+          New-Item -ItemType Directory -Force -Path 'out' | Out-Null
+          Copy-Item $dll 'out\OpenHashTab64.dll'
+          Get-FileHash 'out\OpenHashTab64.dll' -Algorithm SHA256 | Format-List | Out-String | Write-Host
+
+      - name: Upload single replacement DLL
+        uses: actions/upload-artifact@v5
+        with:
+          name: OpenHashTab64-Esc
+          path: out/OpenHashTab64.dll
+          if-no-files-found: error
+) {
               Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2]
             }
           }
+
+          # vcvars64 can populate WindowsSdkDir. Resolve the SDK root only after
+          # importing its environment, then fall back to the installed-roots registry.
+          $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+          $sdkCandidates = @(
+            $env:WindowsSdkDir,
+            (Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10 -ErrorAction SilentlyContinue),
+            (Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows' -Name CurrentInstallFolder -ErrorAction SilentlyContinue),
+            (Join-Path $programFilesX86 'Windows Kits\10')
+          )
+          $sdkDir = $sdkCandidates |
+            Where-Object { $_ -and (Test-Path (Join-Path $_ "Include\$sdkVer")) } |
+            Select-Object -First 1
+          if (-not $sdkDir) {
+            throw "Windows SDK $sdkVer root was not found after vcvars64 initialization. Candidates: $($sdkCandidates -join '; ')"
+          }
+          $sdkDir = (Resolve-Path $sdkDir).Path
+          $env:WindowsSdkDir = "$sdkDir\"
+          Write-Host "Using Windows SDK $sdkVer at $sdkDir"
 
           $env:CFLAGS = '--target=x86_64-pc-windows-msvc'
           $env:CXXFLAGS = '--target=x86_64-pc-windows-msvc'
