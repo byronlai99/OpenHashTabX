@@ -307,8 +307,10 @@ INT_PTR MainDialog::DlgProc(UINT msg, WPARAM wparam, LPARAM lparam) {
   DebugMsg("DlgProc uMsg: %04X wParam: %08X lParam: %016X\n", msg, wparam, lparam);
 
   // Close only this OpenHashTab window when Escape is pressed.
+  // IsDialogMessageW translates Escape from child controls into IDCANCEL.
   // Keep the existing WM_CLOSE path so hash tasks are cancelled and cleaned up.
-  if (msg == WM_KEYDOWN && wparam == VK_ESCAPE) {
+  if ((msg == WM_KEYDOWN && wparam == VK_ESCAPE)
+      || (msg == WM_COMMAND && LOWORD(wparam) == IDCANCEL && HIWORD(wparam) == 0)) {
     SendMessageW(_hwnd, WM_CLOSE, 0, 0);
     return TRUE;
   }
