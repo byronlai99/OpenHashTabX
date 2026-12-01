@@ -56,20 +56,31 @@ jobs:
             }
           }
 
-          # vcvars64 can populate WindowsSdkDir. Resolve the SDK root only after
-          # importing its environment, then fall back to the installed-roots registry.
-          $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
-          $sdkCandidates = @(
-            $env:WindowsSdkDir,
-            (Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots' -Name KitsRoot10 -ErrorAction SilentlyContinue),
-            (Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\Windows' -Name CurrentInstallFolder -ErrorAction SilentlyContinue),
-            (Join-Path $programFilesX86 'Windows Kits\10')
-          )
+          # vcvars64 can populate WindowsSdkDir. Resolve the installed SDK
+          # without assuming the legacy CurrentInstallFolder registry value exists.
+          $programFilesX86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $sdkCandidates = @()
+          if ($env:WindowsSdkDir) {
+            $sdkCandidates += $env:WindowsSdkDir
+          }
+
+          $installedRootsKey = 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots'
+          if (Test-Path $installedRootsKey) {
+            $installedRoots = Get-ItemProperty -Path $installedRootsKey -ErrorAction SilentlyContinue
+            if ($installedRoots -and $installedRoots.PSObject.Properties['KitsRoot10']) {
+              $sdkCandidates += [string]$installedRoots.KitsRoot10
+            }
+          }
+
+          if ($programFilesX86) {
+            $sdkCandidates += (Join-Path $programFilesX86 'Windows Kits\10')
+          }
+
           $sdkDir = $sdkCandidates |
             Where-Object { $_ -and (Test-Path (Join-Path $_ "Include\$sdkVer")) } |
             Select-Object -First 1
           if (-not $sdkDir) {
-            throw "Windows SDK $sdkVer root was not found after vcvars64 initialization. Candidates: $($sdkCandidates -join '; ')"
+            throw "Windows SDK $sdkVer root was not found. Checked: $($sdkCandidates -join '; ')"
           }
           $sdkDir = (Resolve-Path $sdkDir).Path
           $env:WindowsSdkDir = $sdkDir
