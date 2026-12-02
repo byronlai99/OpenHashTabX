@@ -72,15 +72,6 @@ endif ()
 # TODO: Since we're using the undocumented RtlGetString, maybe the defaulting could be moved into code.
 file(READ "${OHT_LOCALES_DIR}/en-US.json" DEFAULT_LOCALE_JSON)
 
-set(LOCALE_INCLUDE_CONTENT "")
-
-foreach (LOCALE ${LOCALES})
-    file(READ "${LOCALE}" LOCALE_JSON)
-    lang_json_to_include("${LOCALE_JSON}" "${DEFAULT_LOCALE_JSON}" INCL)
-    string(APPEND LOCALE_INCLUDE_CONTENT ${INCL})
-endforeach ()
-
-
 set(LOCALE_RESOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/locale")
 set(LOCALE_RESOURCE_FILE "${LOCALE_RESOURCE_DIR}/Localization.rc")
 set(LOCALE_RESOURCE_HEADER "${PROJECT_SOURCE_DIR}/OpenHashTab/resource.h")
