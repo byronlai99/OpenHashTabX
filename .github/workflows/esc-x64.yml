@@ -238,6 +238,9 @@ jobs:
           if ($stringTableCount -lt 1) { throw 'Generated Localization.rc contains no STRINGTABLE blocks.' }
           Write-Host "Generated $stringTableCount STRINGTABLE block(s); English labels verified."
 
+          & $cmake --build $buildRoot --target OpenHashTab
+          if ($LASTEXITCODE -ne 0) { throw "OpenHashTab DLL build failed: $LASTEXITCODE" }
+
           $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
           if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
           Add-Type -TypeDefinition @'
@@ -312,25 +315,6 @@ public static class OpenHashTabResourceVerifier
           }
           Write-Host "DLL RT_STRING verified: IDS_HASHES=[$hashesLabel], IDS_SETTINGS_TITLE=[$settingsLabel]"
 
-          New-Item -ItemType Directory -Force -Path 'out' | Out-Null
-          Copy-Item $dll 'out\OpenHashTab64.dll'
-          Get-FileHash 'out\OpenHashTab64.dll' -Algorithm SHA256 | Format-List | Out-String | Write-Host
-
-      - name: Upload single replacement DLL
-        uses: actions/upload-artifact@v5
-        with:
-          name: OpenHashTab64-Esc
-          path: out/OpenHashTab64.dll
-          if-no-files-found: error
-).Count
-          if ($stringTableCount -lt 1) { throw 'Generated Localization.rc contains no STRINGTABLE blocks.' }
-          Write-Host "Generated $stringTableCount STRINGTABLE block(s); English labels verified."
-
-          & $cmake --build $buildRoot --target OpenHashTab
-          if ($LASTEXITCODE -ne 0) { throw "OpenHashTab DLL build failed: $LASTEXITCODE" }
-
-          $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
-          if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
           New-Item -ItemType Directory -Force -Path 'out' | Out-Null
           Copy-Item $dll 'out\OpenHashTab64.dll'
           Get-FileHash 'out\OpenHashTab64.dll' -Algorithm SHA256 | Format-List | Out-String | Write-Host
