@@ -63,7 +63,7 @@ function(lang_json_to_include JSON DEFAULT_JSON OUT_VAR)
     set(${OUT_VAR} "${RESULT}" PARENT_SCOPE)
 endfunction()
 
-file(TO_CMAKE_PATH "${OHT_LOCALES_DIR}" OHT_LOCALES_DIR_CMAKE)
+string(REPLACE "\\" "/" OHT_LOCALES_DIR_CMAKE "${OHT_LOCALES_DIR}")
 file(GLOB LOCALES CONFIGURE_DEPENDS "${OHT_LOCALES_DIR_CMAKE}/*.json")
 if (NOT LOCALES)
     message(FATAL_ERROR "No localization JSON files found in ${OHT_LOCALES_DIR}")
