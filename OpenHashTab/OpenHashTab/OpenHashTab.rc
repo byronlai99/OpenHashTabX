@@ -214,5 +214,3 @@ END
 
 
 #include <Localization.h>
-
-LANGUAGES_IMPL
