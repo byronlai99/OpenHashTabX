@@ -133,7 +133,6 @@ jobs:
           $env:LDFLAGS = '--target=x86_64-pc-windows-msvc -fuse-ld=lld'
           $env:CC = $clangCl
           $env:CXX = $clangCl
-          $env:RC = $llvmRc
           $env:INCLUDE += ";$sdkDir\Include\$sdkVer\shared;$sdkDir\Include\$sdkVer\ucrt;$sdkDir\Include\$sdkVer\um"
           $env:LIB += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
           $env:LIBPATH += ";$sdkDir\Lib\$sdkVer\ucrt\x64;$sdkDir\Lib\$sdkVer\um\x64"
@@ -142,6 +141,12 @@ jobs:
           # Resolve mt.exe directly from the selected SDK version instead of relying on PATH lookup.
           $sdkBin = Join-Path $sdkDir "bin\$sdkVer\x64"
           $mt = Join-Path $sdkBin 'mt.exe'
+          # Use the Windows SDK resource compiler for standard STRINGTABLE resources.
+          # LLVM 23.1.6 llvm-rc produced a DLL without RT_STRING entries in this build.
+          $rc = Join-Path $sdkBin 'rc.exe'
+          if (-not (Test-Path $rc)) { throw "Windows SDK resource compiler not found: $rc" }
+          $env:RC = $rc
+          Write-Host "Using Windows SDK resource compiler: $rc"
           foreach ($sdkPath in @(
             "$sdkDir\Include\$sdkVer\shared",
             "$sdkDir\Include\$sdkVer\ucrt",
@@ -149,7 +154,8 @@ jobs:
             "$sdkDir\Lib\$sdkVer\ucrt\x64",
             "$sdkDir\Lib\$sdkVer\um\x64",
             $sdkBin,
-            $mt
+            $mt,
+            $rc
           )) {
             if (-not (Test-Path $sdkPath)) { throw "Required Windows SDK path not found: $sdkPath" }
           }
