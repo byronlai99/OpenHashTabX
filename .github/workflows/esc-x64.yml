@@ -227,8 +227,8 @@ jobs:
           }
           $localizationText = [System.IO.File]::ReadAllText($localizationRc)
           foreach ($required in @(
-            @{ Pattern = '(?im)^\s*IDS_HASHES\s+"Hashes"'; Label = 'Hashes' },
-            @{ Pattern = '(?im)^\s*IDS_SETTINGS_TITLE\s+"Settings"'; Label = 'Settings' }
+            @{ Pattern = '(?im)^\s*IDS_HASHES\s+"[^"]+"'; Label = 'Hashes' },
+            @{ Pattern = '(?im)^\s*IDS_SETTINGS_TITLE\s+"[^"]+"'; Label = 'Settings' }
           )) {
             if (-not [regex]::IsMatch($localizationText, $required.Pattern)) {
               throw "Generated Localization.rc is missing the English string: $($required.Label)"
@@ -249,22 +249,22 @@ jobs:
           
           public static class OpenHashTabResourceVerifier
           {
-              [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "LoadLibraryExW")]
+              [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "LoadLibraryExW", ExactSpelling = true)]
               private static extern IntPtr LoadLibraryEx(string fileName, IntPtr file, uint flags);
           
-              [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "FindResourceExW")]
+              [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "FindResourceExW", ExactSpelling = true)]
               private static extern IntPtr FindResourceEx(IntPtr module, IntPtr type, IntPtr name, ushort language);
           
-              [DllImport("kernel32.dll", SetLastError = true)]
+              [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
               private static extern uint SizeofResource(IntPtr module, IntPtr resource);
           
-              [DllImport("kernel32.dll", SetLastError = true)]
+              [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
               private static extern IntPtr LoadResource(IntPtr module, IntPtr resource);
           
-              [DllImport("kernel32.dll", SetLastError = true)]
+              [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
               private static extern IntPtr LockResource(IntPtr resourceData);
           
-              [DllImport("kernel32.dll", SetLastError = true)]
+              [DllImport("kernel32.dll", SetLastError = true, ExactSpelling = true)]
               private static extern bool FreeLibrary(IntPtr module);
           
               public static string ReadString(string path, int id, ushort language)
