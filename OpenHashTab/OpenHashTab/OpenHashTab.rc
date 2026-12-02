@@ -212,5 +212,3 @@ BEGIN
   END
 END
 
-
-#include <Localization.h>
