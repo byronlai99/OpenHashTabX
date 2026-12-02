@@ -91,9 +91,40 @@ int CALLBACK ListView_SortItemsTemplate_Helper(LPARAM lParam1, LPARAM lParam2, L
   return (*(Fn*)lParamSort)((int)lParam1, (int)lParam2);
 }
 
-template <typename Fn>
-void ListView_SortItemsTemplate(HWND lv, Fn fn) {
-  ListView_SortItemsEx(lv, &ListView_SortItemsTemplate_Helper<Fn>, &fn);
+static constexpr UINT_PTR k_escape_close_subclass_id = 0x4F485445;
+
+static LRESULT CALLBACK EscapeCloseSubclassProc(
+  HWND hwnd,
+  UINT msg,
+  WPARAM wparam,
+  LPARAM lparam,
+  UINT_PTR subclass_id,
+  DWORD_PTR ref_data
+) {
+  if (msg == WM_KEYDOWN && wparam == VK_ESCAPE) {
+    const auto dialog = reinterpret_cast<HWND>(ref_data);
+    if (IsWindow(dialog))
+      PostMessageW(dialog, WM_CLOSE, 0, 0);
+    return 0;
+  }
+
+  if (msg == WM_NCDESTROY)
+    RemoveWindowSubclass(hwnd, EscapeCloseSubclassProc, subclass_id);
+
+  return DefSubclassProc(hwnd, msg, wparam, lparam);
+}
+
+static BOOL CALLBACK InstallEscapeCloseSubclass(HWND child, LPARAM lparam) {
+  const auto dialog = reinterpret_cast<HWND>(lparam);
+  if (!SetWindowSubclass(
+        child,
+        EscapeCloseSubclassProc,
+        k_escape_close_subclass_id,
+        reinterpret_cast<DWORD_PTR>(dialog)
+      )) {
+    DebugMsg("Failed to install Escape handler on child window %p\\n", child);
+  }
+  return TRUE;
 }
 
 MainDialog::MainDialog(HWND hwnd, void* prop_page)
@@ -419,6 +450,12 @@ INT_PTR MainDialog::OnInitDialog(UINT, WPARAM, LPARAM) {
     ListView_SetColumnWidth(_hwnd_HASH_LIST, ColIndex_Filename, 0);
 
   _prop_page->ProcessFiles();
+
+  // The Explorer shell extension owns the message loop and does not call
+  // IsDialogMessage for this modeless window. Route Escape from focused
+  // child controls to the existing WM_CLOSE cleanup path.
+  if (dynamic_cast<WindowedCoordinator*>(_prop_page))
+    EnumChildWindows(_hwnd, InstallEscapeCloseSubclass, reinterpret_cast<LPARAM>(_hwnd));
 
   return FALSE;
 }
