@@ -91,6 +91,11 @@ int CALLBACK ListView_SortItemsTemplate_Helper(LPARAM lParam1, LPARAM lParam2, L
   return (*(Fn*)lParamSort)((int)lParam1, (int)lParam2);
 }
 
+template <typename Fn>
+void ListView_SortItemsTemplate(HWND lv, Fn fn) {
+  ListView_SortItemsEx(lv, &ListView_SortItemsTemplate_Helper<Fn>, &fn);
+}
+
 static constexpr UINT_PTR k_escape_close_subclass_id = 0x4F485445;
 
 static LRESULT CALLBACK EscapeCloseSubclassProc(
