@@ -221,20 +221,23 @@ jobs:
           )
           & $cmake @cmakeArgs
           if ($LASTEXITCODE -ne 0) { throw "OpenHashTab CMake configure failed: $LASTEXITCODE" }
-          $localizationRc = Join-Path $buildRoot 'Localization\\locale\\Localization.rc'
+          $localizationRc = Join-Path $buildRoot 'Localization/locale/Localization.rc'
           if (-not (Test-Path $localizationRc)) {
             throw "Generated localization RC file not found: $localizationRc"
           }
           $localizationText = [System.IO.File]::ReadAllText($localizationRc)
           foreach ($required in @(
-            @{ Pattern = '(?im)^\\s*IDS_HASHES\\s+"Hashes"'; Label = 'Hashes' },
-            @{ Pattern = '(?im)^\\s*IDS_SETTINGS_TITLE\\s+"Settings"'; Label = 'Settings' }
+            @{ Pattern = '(?im)^\s*IDS_HASHES\s+"Hashes"'; Label = 'Hashes' },
+            @{ Pattern = '(?im)^\s*IDS_SETTINGS_TITLE\s+"Settings"'; Label = 'Settings' }
           )) {
             if (-not [regex]::IsMatch($localizationText, $required.Pattern)) {
               throw "Generated Localization.rc is missing the English string: $($required.Label)"
             }
           }
-          $stringTableCount = [regex]::Matches($localizationText, '(?im)^\\s*STRINGTABLE\\s*
+          $stringTableCount = [regex]::Matches($localizationText, '(?im)^\s*STRINGTABLE\s*$').Count
+          if ($stringTableCount -lt 1) { throw 'Generated Localization.rc contains no STRINGTABLE blocks.' }
+          Write-Host "Generated $stringTableCount STRINGTABLE block(s); English labels verified."
+
           $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
           if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
           Add-Type -TypeDefinition @'
