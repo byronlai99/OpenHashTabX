@@ -244,69 +244,69 @@ jobs:
           $dll = Join-Path $buildRoot 'OpenHashTab64.dll'
           if (-not (Test-Path $dll)) { throw 'OpenHashTab64.dll was not produced.' }
           Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-
-public static class OpenHashTabResourceVerifier
-{
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "LoadLibraryExW")]
-    private static extern IntPtr LoadLibraryEx(string fileName, IntPtr file, uint flags);
-
-    [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "FindResourceExW")]
-    private static extern IntPtr FindResourceEx(IntPtr module, IntPtr type, IntPtr name, ushort language);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern uint SizeofResource(IntPtr module, IntPtr resource);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr LoadResource(IntPtr module, IntPtr resource);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern IntPtr LockResource(IntPtr resourceData);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool FreeLibrary(IntPtr module);
-
-    public static string ReadString(string path, int id, ushort language)
-    {
-        IntPtr module = LoadLibraryEx(path, IntPtr.Zero, 0x22);
-        if (module == IntPtr.Zero)
-            throw new InvalidOperationException("LoadLibraryEx failed: " + Marshal.GetLastWin32Error());
-
-        try
-        {
-            int blockId = (id >> 4) + 1;
-            int index = id & 0x0f;
-            IntPtr resource = FindResourceEx(module, new IntPtr(6), new IntPtr(blockId), language);
-            if (resource == IntPtr.Zero)
-                return null;
-
-            uint size = SizeofResource(module, resource);
-            IntPtr loaded = LoadResource(module, resource);
-            IntPtr data = LockResource(loaded);
-            if (loaded == IntPtr.Zero || data == IntPtr.Zero || size < 2)
-                return null;
-
-            int offset = 0;
-            for (int i = 0; i < index; i++)
-            {
-                if (offset + 2 > size) return null;
-                int length = (ushort)Marshal.ReadInt16(data, offset);
-                offset += 2 + length * 2;
-            }
-
-            if (offset + 2 > size) return null;
-            int stringLength = (ushort)Marshal.ReadInt16(data, offset);
-            if (offset + 2 + stringLength * 2 > size) return null;
-            return Marshal.PtrToStringUni(IntPtr.Add(data, offset + 2), stringLength);
-        }
-        finally
-        {
-            FreeLibrary(module);
-        }
-    }
-}
-'@
+          using System;
+          using System.Runtime.InteropServices;
+          
+          public static class OpenHashTabResourceVerifier
+          {
+              [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "LoadLibraryExW")]
+              private static extern IntPtr LoadLibraryEx(string fileName, IntPtr file, uint flags);
+          
+              [DllImport("kernel32.dll", SetLastError = true, EntryPoint = "FindResourceExW")]
+              private static extern IntPtr FindResourceEx(IntPtr module, IntPtr type, IntPtr name, ushort language);
+          
+              [DllImport("kernel32.dll", SetLastError = true)]
+              private static extern uint SizeofResource(IntPtr module, IntPtr resource);
+          
+              [DllImport("kernel32.dll", SetLastError = true)]
+              private static extern IntPtr LoadResource(IntPtr module, IntPtr resource);
+          
+              [DllImport("kernel32.dll", SetLastError = true)]
+              private static extern IntPtr LockResource(IntPtr resourceData);
+          
+              [DllImport("kernel32.dll", SetLastError = true)]
+              private static extern bool FreeLibrary(IntPtr module);
+          
+              public static string ReadString(string path, int id, ushort language)
+              {
+                  IntPtr module = LoadLibraryEx(path, IntPtr.Zero, 0x22);
+                  if (module == IntPtr.Zero)
+                      throw new InvalidOperationException("LoadLibraryEx failed: " + Marshal.GetLastWin32Error());
+          
+                  try
+                  {
+                      int blockId = (id >> 4) + 1;
+                      int index = id & 0x0f;
+                      IntPtr resource = FindResourceEx(module, new IntPtr(6), new IntPtr(blockId), language);
+                      if (resource == IntPtr.Zero)
+                          return null;
+          
+                      uint size = SizeofResource(module, resource);
+                      IntPtr loaded = LoadResource(module, resource);
+                      IntPtr data = LockResource(loaded);
+                      if (loaded == IntPtr.Zero || data == IntPtr.Zero || size < 2)
+                          return null;
+          
+                      int offset = 0;
+                      for (int i = 0; i < index; i++)
+                      {
+                          if (offset + 2 > size) return null;
+                          int length = (ushort)Marshal.ReadInt16(data, offset);
+                          offset += 2 + length * 2;
+                      }
+          
+                      if (offset + 2 > size) return null;
+                      int stringLength = (ushort)Marshal.ReadInt16(data, offset);
+                      if (offset + 2 + stringLength * 2 > size) return null;
+                      return Marshal.PtrToStringUni(IntPtr.Add(data, offset + 2), stringLength);
+                  }
+                  finally
+                  {
+                      FreeLibrary(module);
+                  }
+              }
+          }
+          '@
 
           $hashesLabel = [OpenHashTabResourceVerifier]::ReadString($dll, 425, 0x0409)
           $settingsLabel = [OpenHashTabResourceVerifier]::ReadString($dll, 435, 0x0409)
