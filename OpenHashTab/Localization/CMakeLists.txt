@@ -70,7 +70,7 @@ if (NOT LOCALES)
 endif ()
 
 # TODO: Since we're using the undocumented RtlGetString, maybe the defaulting could be moved into code.
-file(READ "${OHT_LOCALES_DIR}/en-us.json" DEFAULT_LOCALE_JSON)
+file(READ "${OHT_LOCALES_DIR}/en-US.json" DEFAULT_LOCALE_JSON)
 
 set(LOCALE_INCLUDE_CONTENT "")
 
@@ -81,12 +81,28 @@ foreach (LOCALE ${LOCALES})
 endforeach ()
 
 
-set(LOCALE_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/locale")
+set(LOCALE_RESOURCE_DIR "${CMAKE_CURRENT_BINARY_DIR}/locale")
+set(LOCALE_RESOURCE_FILE "${LOCALE_RESOURCE_DIR}/Localization.rc")
+set(LOCALE_RESOURCE_HEADER "${PROJECT_SOURCE_DIR}/OpenHashTab/resource.h")
 
-file(MAKE_DIRECTORY ${LOCALE_INCLUDE_DIR})
+if (NOT EXISTS "${LOCALE_RESOURCE_HEADER}")
+    message(FATAL_ERROR "OpenHashTab resource.h not found: ${LOCALE_RESOURCE_HEADER}")
+endif ()
 
-file(WRITE "${LOCALE_INCLUDE_DIR}/Localization.h" "${LOCALE_INCLUDE_CONTENT}")
+string(REPLACE "\\" "/" LOCALE_RESOURCE_HEADER_RC "${LOCALE_RESOURCE_HEADER}")
+set(LOCALE_INCLUDE_CONTENT "#include \"${LOCALE_RESOURCE_HEADER_RC}\"\n\n")
 
+foreach (LOCALE ${LOCALES})
+    file(READ "${LOCALE}" LOCALE_JSON)
+    lang_json_to_include("${LOCALE_JSON}" "${DEFAULT_LOCALE_JSON}" INCL)
+    string(APPEND LOCALE_INCLUDE_CONTENT "${INCL}")
+endforeach ()
+
+file(MAKE_DIRECTORY "${LOCALE_RESOURCE_DIR}")
+file(WRITE "${LOCALE_RESOURCE_FILE}" "${LOCALE_INCLUDE_CONTENT}")
+
+# Compile the generated localization as a standalone RC source. This avoids
+# relying on the RC compiler resolving a generated header through C++ include
+# directories, which can silently leave the DLL without RT_STRING resources.
 add_library(Localization INTERFACE)
-
-target_include_directories(Localization INTERFACE "${LOCALE_INCLUDE_DIR}")
+target_sources(Localization INTERFACE "${LOCALE_RESOURCE_FILE}")
