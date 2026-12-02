@@ -44,7 +44,7 @@ function(lang_json_to_include JSON DEFAULT_JSON OUT_VAR)
     string(APPEND RESULT "${LANGID}")
     string(APPEND RESULT ", ")
     string(APPEND RESULT "${SUBLANGID}")
-    string(APPEND RESULT " \\\nSTRINGTABLE \\\nBEGIN \\\n")
+    string(APPEND RESULT "\nSTRINGTABLE\nBEGIN\n")
 
     math(EXPR STRINGS_MAX "${STRINGS_COUNT} - 1")
 
@@ -56,10 +56,10 @@ function(lang_json_to_include JSON DEFAULT_JSON OUT_VAR)
             set(VALUE "${DEFAULT_VALUE}")
         endif ()
         sanitize_string("${VALUE}" VALUE)
-        string(APPEND RESULT "\tIDS_${KEY}\t\"${VALUE}\" \\\n")
+        string(APPEND RESULT "\tIDS_${KEY}\t\"${VALUE}\"\n")
     endforeach ()
 
-    string(APPEND RESULT "END \\\n")
+    string(APPEND RESULT "END\n")
     set(${OUT_VAR} "${RESULT}" PARENT_SCOPE)
 endfunction()
 
@@ -68,7 +68,7 @@ file(GLOB LOCALES CONFIGURE_DEPENDS $OHT_LOCALES_DIR/*.json)
 # TODO: Since we're using the undocumented RtlGetString, maybe the defaulting could be moved into code.
 file(READ "${OHT_LOCALES_DIR}/en-us.json" DEFAULT_LOCALE_JSON)
 
-set(LOCALE_INCLUDE_CONTENT "#define LANGUAGES_IMPL \\\n")
+set(LOCALE_INCLUDE_CONTENT "")
 
 foreach (LOCALE ${LOCALES})
     file(READ "${LOCALE}" LOCALE_JSON)
@@ -76,12 +76,6 @@ foreach (LOCALE ${LOCALES})
     string(APPEND LOCALE_INCLUDE_CONTENT ${INCL})
 endforeach ()
 
-# The generated include is one continued macro containing every language table.
-# Remove the continuation from the final END line so the macro terminates at EOF.
-string(LENGTH "${LOCALE_INCLUDE_CONTENT}" LOCALE_INCLUDE_LENGTH)
-math(EXPR LOCALE_INCLUDE_LENGTH "${LOCALE_INCLUDE_LENGTH} - 2")
-string(SUBSTRING "${LOCALE_INCLUDE_CONTENT}" 0 ${LOCALE_INCLUDE_LENGTH} LOCALE_INCLUDE_CONTENT)
-string(APPEND LOCALE_INCLUDE_CONTENT "\n")
 
 set(LOCALE_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/locale")
 
