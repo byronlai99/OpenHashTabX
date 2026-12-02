@@ -76,6 +76,13 @@ foreach (LOCALE ${LOCALES})
     string(APPEND LOCALE_INCLUDE_CONTENT ${INCL})
 endforeach ()
 
+# The generated include is one continued macro containing every language table.
+# Remove the continuation from the final END line so the macro terminates at EOF.
+string(LENGTH "${LOCALE_INCLUDE_CONTENT}" LOCALE_INCLUDE_LENGTH)
+math(EXPR LOCALE_INCLUDE_LENGTH "${LOCALE_INCLUDE_LENGTH} - 2")
+string(SUBSTRING "${LOCALE_INCLUDE_CONTENT}" 0 ${LOCALE_INCLUDE_LENGTH} LOCALE_INCLUDE_CONTENT)
+string(APPEND LOCALE_INCLUDE_CONTENT "\n")
+
 set(LOCALE_INCLUDE_DIR "${CMAKE_CURRENT_BINARY_DIR}/locale")
 
 file(MAKE_DIRECTORY ${LOCALE_INCLUDE_DIR})
