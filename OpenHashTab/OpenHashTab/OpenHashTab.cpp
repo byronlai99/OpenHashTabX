@@ -256,12 +256,14 @@ HRESULT COpenHashTabShlExt::QueryContextMenu(
   if (uFlags & CMF_VERBSONLY)
     return S_OK;
 
+  const auto menu_text = utl::GetString(IDS_HASHES) + L" (&F)";
+
   InsertMenuW(
     hmenu,
     indexMenu,
     MF_BYPOSITION,
     idCmdFirst,
-    utl::GetString(IDS_HASHES).c_str()
+    menu_text.c_str()
   );
 
   return MAKE_HRESULT(SEVERITY_SUCCESS, FACILITY_NULL, 1);
