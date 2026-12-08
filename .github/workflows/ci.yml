@@ -19,6 +19,48 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Install pinned LLVM 23.1.6
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $llvmRoot = Join-Path $env:RUNNER_TEMP 'LLVM-23.1.6'
+          $llvmMsi = Join-Path $env:RUNNER_TEMP 'LLVM-23.1.6-win64.msi'
+          $llvmUri = 'https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/LLVM-23.1.6-win64.msi'
+          $expectedSha256 = '81F7EB520CA698EB2D5CD8BC4B8F24F7ADD9ED66ED40A6F722A6E6F060737C00'
+
+          Invoke-WebRequest -Uri $llvmUri -OutFile $llvmMsi
+          $actualSha256 = (Get-FileHash -LiteralPath $llvmMsi -Algorithm SHA256).Hash
+          if ($actualSha256 -ne $expectedSha256) {
+            throw "LLVM MSI SHA256 mismatch: $actualSha256"
+          }
+
+          New-Item -ItemType Directory -Force -Path $llvmRoot | Out-Null
+          $msiLog = Join-Path $env:RUNNER_TEMP 'llvm-23.1.6-install.log'
+          $msiArgs = @('/i', "`"$llvmMsi`"", "INSTALL_ROOT=`"$llvmRoot`"", '/qn', '/norestart', '/L*v', "`"$msiLog`"")
+          $msiProcess = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList $msiArgs -Wait -PassThru
+          if ($msiProcess.ExitCode -notin @(0, 3010)) {
+            if (Test-Path $msiLog) { Get-Content -LiteralPath $msiLog -Tail 80 | Write-Host }
+            throw "LLVM 23.1.6 MSI installation failed: $($msiProcess.ExitCode)"
+          }
+
+          $llvmBin = Join-Path $llvmRoot 'bin'
+          foreach ($tool in @('clang.exe', 'clang-cl.exe', 'llvm-rc.exe')) {
+            $toolPath = Join-Path $llvmBin $tool
+            if (-not (Test-Path $toolPath)) { throw "Pinned LLVM tool not found: $toolPath" }
+          }
+
+          $versionOutput = & (Join-Path $llvmBin 'clang-cl.exe') --version 2>&1
+          $clangExitCode = $LASTEXITCODE
+          $versionLine = ([string]@($versionOutput)[0]).TrimStart([char]0xFEFF).Trim()
+          if ($clangExitCode -ne 0 -or $versionLine -notmatch '^clang version 23\.1\.6(?:\s|$)') {
+            throw "Expected Clang 23.1.6 (exit code $clangExitCode) but received: [$versionLine]"
+          }
+
+          # build_all.ps1 resolves clang.exe from PATH and derives clang-cl/llvm-rc
+          # from the same directory. Prepend the verified toolchain for later steps.
+          "$llvmBin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          Write-Host "Using pinned LLVM toolchain: $versionLine"
+
       - name: Install 26100 SDK and WDK
         run: |
           winget install --source winget --exact --id Microsoft.WindowsSDK.10.0.26100 --disable-interactivity --accept-source-agreements
