@@ -128,8 +128,11 @@ static LRESULT CALLBACK MainDialogShortcutsSubclassProc(
         && _wcsicmp(class_name, L"Edit") == 0)
       return DefSubclassProc(hwnd, msg, wparam, lparam);
 
-    // Keep the export-format combo box's normal keyboard navigation.
+    // Keep the export-format combo box and its child controls keyboard-accessible.
     const auto export_combo = GetDlgItem(dialog, IDC_COMBO_EXPORT);
+    for (auto parent = hwnd; export_combo && parent && parent != dialog; parent = GetParent(parent))
+      if (parent == export_combo)
+        return DefSubclassProc(hwnd, msg, wparam, lparam);
     if (export_combo && SendMessageW(export_combo, CB_GETDROPPEDSTATE, 0, 0))
       return DefSubclassProc(hwnd, msg, wparam, lparam);
 
