@@ -114,7 +114,7 @@ INT_PTR SettingsDialog::DlgProc(UINT uMsg, WPARAM wParam, LPARAM lParam) {
     const auto icon = LoadIconW(utl::GetInstance(), MAKEINTRESOURCEW(IDI_ICON_COG));
     SendMessageW(_hwnd, WM_SETICON, ICON_BIG, (LPARAM)icon);
 
-    SetWindowTextW(_hwnd_PROJECT_NAME, L"OpenHashTab " CI_VERSION);
+    SetWindowTextW(_hwnd_PROJECT_NAME, L"OpenHashTabX");
 
     utl::SetWindowTextStringFromTable(_hwnd, IDS_SETTINGS_TITLE);
     utl::SetWindowTextStringFromTable(_hwnd_BUTTON_CHECK_FOR_UPDATES, IDS_CHECK_FOR_UPDATES);
