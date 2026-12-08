@@ -96,9 +96,9 @@ void ListView_SortItemsTemplate(HWND lv, Fn fn) {
   ListView_SortItemsEx(lv, &ListView_SortItemsTemplate_Helper<Fn>, &fn);
 }
 
-static constexpr UINT_PTR k_escape_close_subclass_id = 0x4F485445;
+static constexpr UINT_PTR k_main_dialog_shortcuts_subclass_id = 0x4F485445;
 
-static LRESULT CALLBACK EscapeCloseSubclassProc(
+static LRESULT CALLBACK MainDialogShortcutsSubclassProc(
   HWND hwnd,
   UINT msg,
   WPARAM wparam,
@@ -106,28 +106,57 @@ static LRESULT CALLBACK EscapeCloseSubclassProc(
   UINT_PTR subclass_id,
   DWORD_PTR ref_data
 ) {
+  const auto dialog = reinterpret_cast<HWND>(ref_data);
+
   if (msg == WM_KEYDOWN && wparam == VK_ESCAPE) {
-    const auto dialog = reinterpret_cast<HWND>(ref_data);
     if (IsWindow(dialog))
       PostMessageW(dialog, WM_CLOSE, 0, 0);
     return 0;
   }
 
+  if (msg == WM_KEYDOWN && (wparam == 'E' || wparam == 'C')) {
+    // Ignore modified shortcuts and auto-repeat. These are single-key actions.
+    if ((GetKeyState(VK_CONTROL) & 0x8000)
+        || (GetKeyState(VK_MENU) & 0x8000)
+        || (GetKeyState(VK_SHIFT) & 0x8000)
+        || (static_cast<ULONG_PTR>(lparam) & (1ull << 30)))
+      return DefSubclassProc(hwnd, msg, wparam, lparam);
+
+    // Do not steal letters while the user is typing into an edit control.
+    wchar_t class_name[64]{};
+    if (GetClassNameW(hwnd, class_name, static_cast<int>(std::size(class_name)))
+        && _wcsicmp(class_name, L"Edit") == 0)
+      return DefSubclassProc(hwnd, msg, wparam, lparam);
+
+    // Keep the export-format combo box's normal keyboard navigation.
+    const auto export_combo = GetDlgItem(dialog, IDC_COMBO_EXPORT);
+    if (export_combo && SendMessageW(export_combo, CB_GETDROPPEDSTATE, 0, 0))
+      return DefSubclassProc(hwnd, msg, wparam, lparam);
+
+    const auto button_id = wparam == 'E' ? IDC_BUTTON_EXPORT : IDC_BUTTON_CLIPBOARD;
+    const auto button = GetDlgItem(dialog, button_id);
+    if (button && IsWindowEnabled(button))
+      SendMessageW(button, BM_CLICK, 0, 0);
+
+    // Consume the key even while the buttons are disabled during hashing.
+    return 0;
+  }
+
   if (msg == WM_NCDESTROY)
-    RemoveWindowSubclass(hwnd, EscapeCloseSubclassProc, subclass_id);
+    RemoveWindowSubclass(hwnd, MainDialogShortcutsSubclassProc, subclass_id);
 
   return DefSubclassProc(hwnd, msg, wparam, lparam);
 }
 
-static BOOL CALLBACK InstallEscapeCloseSubclass(HWND child, LPARAM lparam) {
+static BOOL CALLBACK InstallMainDialogShortcutsSubclass(HWND child, LPARAM lparam) {
   const auto dialog = reinterpret_cast<HWND>(lparam);
   if (!SetWindowSubclass(
         child,
-        EscapeCloseSubclassProc,
-        k_escape_close_subclass_id,
+        MainDialogShortcutsSubclassProc,
+        k_main_dialog_shortcuts_subclass_id,
         reinterpret_cast<DWORD_PTR>(dialog)
       )) {
-    DebugMsg("Failed to install Escape handler on child window %p\\n", child);
+    DebugMsg("Failed to install keyboard shortcuts on child window %p\\n", child);
   }
   return TRUE;
 }
@@ -457,10 +486,10 @@ INT_PTR MainDialog::OnInitDialog(UINT, WPARAM, LPARAM) {
   _prop_page->ProcessFiles();
 
   // The Explorer shell extension owns the message loop and does not call
-  // IsDialogMessage for this modeless window. Route Escape from focused
-  // child controls to the existing WM_CLOSE cleanup path.
+  // IsDialogMessage for this modeless window. Route Escape and the E/C
+  // shortcuts from focused child controls to the main dialog.
   if (dynamic_cast<WindowedCoordinator*>(_prop_page))
-    EnumChildWindows(_hwnd, InstallEscapeCloseSubclass, reinterpret_cast<LPARAM>(_hwnd));
+    EnumChildWindows(_hwnd, InstallMainDialogShortcutsSubclass, reinterpret_cast<LPARAM>(_hwnd));
 
   return FALSE;
 }
