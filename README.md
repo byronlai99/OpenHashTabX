@@ -1,6 +1,22 @@
-# OpenHashTab
+# OpenHashTabX
 
 [![License](https://img.shields.io/github/license/namazso/OpenHashTab)](COPYING) [![Downloads](https://img.shields.io/github/downloads/namazso/OpenHashTab/total)](https://github.com/namazso/OpenHashTab/releases/latest) [![GitHub Version](https://img.shields.io/github/v/release/namazso/OpenHashTab)](https://github.com/namazso/OpenHashTab/releases/latest) [![Chocolatey Version](https://img.shields.io/chocolatey/v/openhashtab)](https://chocolatey.org/packages/openhashtab/) ![Commits since release](https://img.shields.io/github/commits-since/namazso/OpenHashTab/latest/master)
+
+## OpenHashTabX enhancements
+
+OpenHashTabX is a lightweight fork of [namazso/OpenHashTab](https://github.com/namazso/OpenHashTab). All upstream hashing functionality is retained.
+
+| Shortcut | Action |
+| --- | --- |
+| F | Open Hashes from the classic Explorer context menu (subject to mnemonic conflicts) |
+| E | Export checksums using the selected format |
+| C | Copy the complete checksum export to the clipboard |
+| Ctrl+C | Copy selected hash values (upstream) |
+| Esc | Close the standalone window (upstream) |
+
+E/C preserve normal input in edit controls and the export-format combo box, ignore modifiers and suppress repeated actions when held.
+
+Custom logic is isolated in [Custom/KeyboardShortcuts](OpenHashTab/OpenHashTab/Custom/KeyboardShortcuts.cpp). See [maintenance notes](docs/CUSTOM_FEATURES.md).
 
 ## About
 
@@ -96,11 +112,11 @@ In a file that has the extension of a checksum file, lines that are not understo
 
 ## Download
 
-[Latest release](https://github.com/namazso/OpenHashTab/releases/latest)
+[OpenHashTabX development builds (dev)](https://github.com/byronlai99/OpenHashTabX/actions?query=branch%3Adev)
 
-[Latest development build](https://nightly.link/namazso/OpenHashTab/workflows/ci/master/installers.zip)
+Download the `OpenHashTab64` artifact from a successful CI run. It contains only `OpenHashTab64.dll`, not an installer. Use a compatible upstream installation.
 
-[Development builds](https://github.com/namazso/OpenHashTab/actions?query=branch%3Amaster)
+[Upstream releases and installers](https://github.com/namazso/OpenHashTab/releases/latest)
 
 ## Screenshot
 
@@ -114,7 +130,7 @@ Requirements:
 * LLVM 23, CMake 3.31 or later, Ninja and NASM on `PATH`
 * For the installers: PowerShell 7.4 or later and WiX Toolset 7 with its UI and Util extensions.
 
-The [CI workflow](.github/workflows/ci.yml) has the exact versions and the commands that install them.
+The [CI workflow](.github/workflows/ci.yml) builds and tests x64 only, uploading the DLL without MSI, EXE or PDB artifacts. Upstream multi-architecture build instructions below remain available.
 
 Each architecture has a CMake preset (`x86`, `x64`, `ARM64`). They work from any shell, a developer command prompt is not needed:
 
