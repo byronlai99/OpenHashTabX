@@ -152,7 +152,7 @@ INT_PTR SettingsDialog::DialogProc(UINT msg, WPARAM wparam, LPARAM lparam) {
     const auto icon = LoadIconW(utl::GetInstance(), MAKEINTRESOURCEW(IDI_ICON_COG));
     SendMessageW(_hwnd, WM_SETICON, ICON_BIG, (LPARAM)icon);
 
-    SetWindowTextW(_hwnd_STATIC_PROJECT_NAME, L"OpenHashTab " OHT_VERSION);
+    SetWindowTextW(_hwnd_STATIC_PROJECT_NAME, L"OpenHashTabX 3.2.0");
 
     SetWindowTextW(_hwnd, GetString(IDS_SETTINGS_TITLE));
     SetWindowTextW(_hwnd_BUTTON_CHECK_FOR_UPDATES, GetString(IDS_UPDATE_CHECK));
