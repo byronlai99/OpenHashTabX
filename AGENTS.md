@@ -19,8 +19,8 @@
 - Windows x64 CI: LLVM 23.1.3, NASM, CMake presets.
 - Run `cmake --preset x64`, `cmake --build --preset x64`, and `ctest --test-dir build/x64 --output-on-failure`.
 - Upload only `build/x64/bin/OpenHashTab64.dll` as the `OpenHashTab64` artifact.
-- Do not reintroduce x86/ARM64 CI, WiX or MSI packaging unless requested. Preserve upstream build_all.ps1.
-- CI supports dev pushes and manual dispatch. Check actual CI results; do not report untested changes as passing.
+- Keep regular CI x64-DLL-only. Installer workflow is manual-only and builds x86 + x64 with WiX; do not introduce ARM64 or automatic MSI builds. Preserve upstream build_all.ps1.
+- DLL CI supports dev pushes and manual dispatch; MSI installer workflow is manual dispatch only. Check actual CI results; do not report untested changes as passing.
 - Validate shortcuts manually in Windows Explorer and standalone mode; unit tests alone do not establish GUI correctness.
 
 ## Updating upstream

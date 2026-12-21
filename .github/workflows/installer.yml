@@ -1,0 +1,63 @@
+name: Installer - Windows x64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install LLVM
+        run: |
+          choco uninstall llvm --no-progress -y
+          choco install llvm --version=23.1.3 --no-progress -y
+
+      - name: Install NASM
+        run: |
+          winget install --source winget --exact --id NASM.NASM --disable-interactivity --accept-source-agreements
+          echo "$Env:ProgramFiles\NASM" >> $Env:GITHUB_PATH
+
+      - name: Install WiX
+        run: |
+          dotnet tool install --global wix --version 7.*
+          wix eula accept wix7
+          $WixVersion = (wix --version) -replace '\+.*'
+          wix extension add --global WixToolset.UI.wixext/$WixVersion WixToolset.Util.wixext/$WixVersion
+
+      - name: Build x86 and x64
+        run: |
+          cmake --preset x86
+          cmake --build --preset x86
+          cmake --preset x64
+          cmake --build --preset x64
+
+      - name: Verify compiled binaries
+        run: |
+          foreach ($path in @(
+            "build/x86/bin/OpenHashTab32.dll",
+            "build/x64/bin/OpenHashTab64.dll",
+            "build/x64/bin/OpenHashTab.exe"
+          )) {
+            if (-not (Test-Path $path)) { throw "Missing: $path" }
+          }
+
+      - name: Build machine-wide installer
+        run: |
+          New-Item -ItemType Directory -Path build/installer -Force | Out-Null
+          wix build Setup/Package.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d InstallerScope=perMachine -d "BuildDirectory=build/x64/bin" -d "BuildDirectory32=build/x86/bin" -o build/installer/OpenHashTabX_3.2.0_x64.msi
+          wix msi validate -sice ICE61 build/installer/OpenHashTabX_3.2.0_x64.msi
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenHashTabX-3.2.0-x64-Installer
+          path: build/installer/OpenHashTabX_3.2.0_x64.msi
+          if-no-files-found: error

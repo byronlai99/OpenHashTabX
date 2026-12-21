@@ -1,6 +1,6 @@
-<?define ProductName = "OpenHashTab"?>
-<?define ProductAuthor = "namazso"?>
-<?define ProductHelpLink = "https://github.com/namazso/OpenHashTab"?>
+<?define ProductName = "OpenHashTabX"?>
+<?define ProductAuthor = "byronlai99"?>
+<?define ProductHelpLink = "https://github.com/byronlai99/OpenHashTabX"?>
 <?define CLSID = "{23B5BDD4-7669-42B8-9CDC-BEEBC8A5BAA9}"?>
 
 <?if $(sys.BUILDARCH) = x86?>
