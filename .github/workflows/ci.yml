@@ -33,30 +33,18 @@ jobs:
           winget install --source winget --exact --id NASM.NASM --disable-interactivity --accept-source-agreements
           echo "$Env:ProgramFiles\NASM" >> $Env:GITHUB_PATH
 
-      - name: Install WiX
-        run: |
-          dotnet tool install --global wix --version 7.*
-          wix eula accept wix7
-          $WixVersion = (wix --version) -replace '\+.*'
-          wix extension add --global WixToolset.UI.wixext/$WixVersion WixToolset.Util.wixext/$WixVersion
+      - name: Configure x64
+        run: cmake --preset x64
 
-      - name: Build
-        run: .\build_all.ps1
+      - name: Build x64
+        run: cmake --build --preset x64
 
       - name: Test x64
         run: ctest --test-dir build/x64 --output-on-failure
 
-      - name: Test x86
-        run: ctest --test-dir build/x86 --output-on-failure
-
-      - name: Upload installers
+      - name: Upload x64 DLL
         uses: actions/upload-artifact@v7
         with:
-          name: installers
-          path: build/installer/*.msi
-
-      - name: Upload unpacked
-        uses: actions/upload-artifact@v7
-        with:
-          name: unpacked
-          path: build/*/bin
+          name: OpenHashTab64
+          path: build/x64/bin/OpenHashTab64.dll
+          if-no-files-found: error
