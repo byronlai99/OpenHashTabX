@@ -17,6 +17,7 @@
 
 #include "Localization.h"
 #include "MainDialog.h"
+#include "Custom/KeyboardShortcuts.h"
 #include "Resource.h"
 #include "Standalone.h"
 #include "Utilities.h"
@@ -216,7 +217,8 @@ namespace {
       item.cbSize = sizeof(item);
       item.fMask = MIIM_ID | MIIM_STRING | MIIM_BITMAP;
       item.wID = first_command;
-      item.dwTypeData = const_cast<wchar_t*>(GetString(IDS_HASHES_MENU));
+      auto menu_text = custom::HashesMenuText(GetString(IDS_HASHES_MENU));
+      item.dwTypeData = menu_text.data();
       item.hbmpItem = _menu_bitmap.get();
       InsertMenuItemW(menu, index, TRUE, &item);
 

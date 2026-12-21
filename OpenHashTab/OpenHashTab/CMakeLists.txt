@@ -18,6 +18,7 @@ add_library(OpenHashTab SHARED
         Https.cpp
         Localization.cpp
         MainDialog.cpp
+        Custom/KeyboardShortcuts.cpp
         OpenHashTab.cpp
         Settings.cpp
         SettingsDialog.cpp

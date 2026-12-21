@@ -16,6 +16,7 @@
 #include <WindowsSupport.h>
 
 #include "MainDialog.h"
+#include "Custom/KeyboardShortcuts.h"
 
 #include "Localization.h"
 #include "Resource.h"
@@ -676,6 +677,7 @@ void MainDialog::OnInitDialog() {
   SendMessageW(_hwnd_PROGRESS, PBM_SETRANGE32, 0, k_progress_resolution);
 
   SetWindowSubclass(_hwnd_EDIT_HASH, &HashEditSubclassProc, 0, reinterpret_cast<DWORD_PTR>(this));
+  custom::InstallKeyboardShortcuts(_hwnd);
 
   // Handle empty/immediately-failed inputs that won't post an event.
   if (_files.IsFinished())
