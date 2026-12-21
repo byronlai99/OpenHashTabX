@@ -1,9 +1,6 @@
 name: Installer - Windows x64
 
 on:
-  push:
-    branches:
-      - dev
   workflow_dispatch:
 
 permissions:
