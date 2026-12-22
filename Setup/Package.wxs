@@ -3,20 +3,8 @@
 <?define ProductHelpLink = "https://github.com/byronlai99/OpenHashTabX"?>
 <?define CLSID = "{23B5BDD4-7669-42B8-9CDC-BEEBC8A5BAA9}"?>
 
-<?if $(sys.BUILDARCH) = x86?>
-    <?define ExpectedNativeMachine = "332"?>
-    <?define NativeSystemFolder = "SystemFolder"?>
-    <!-- The EXE imports the 32-bit DLL, so keep them in the same folder -->
-    <?define InstallDir32 = "INSTALLDIR"?>
-<?elseif $(sys.BUILDARCH) = x64?>
-    <?define ExpectedNativeMachine = "34404"?>
-    <?define NativeSystemFolder = "System64Folder"?>
-    <?define InstallDir32 = "INSTALLDIR32"?>
-<?else?>
-    <?define ExpectedNativeMachine = "43620"?>
-    <?define NativeSystemFolder = "System64Folder"?>
-    <?define InstallDir32 = "INSTALLDIR32"?>
-<?endif?>
+<?define ExpectedNativeMachine = "34404"?>
+<?define NativeSystemFolder = "System64Folder"?>
 
 <?if $(var.InstallerScope) = "perMachine"?>
     <?define ProductUpgradeCode = "c0e09c23-c511-4ac2-885c-fed34f0dc35f"?>
@@ -40,7 +28,7 @@
         Id="$(var.ProductAuthor).$(var.ProductName)"
         Name="$(var.ProductName)"
         Manufacturer="$(var.ProductAuthor)"
-        Version="!(bind.FileVersion.OpenHashTab32.dll)"
+        Version="!(bind.FileVersion.OpenHashTab64.dll)"
         Scope="$(var.InstallerScope)"
         UpgradeCode="$(var.ProductUpgradeCode)">
 
@@ -52,9 +40,7 @@
         <Property Id="MSIRMSHUTDOWN" Value="2" />
 
         <Property Id="ARPHELPLINK" Value="$(var.ProductHelpLink)" />
-        <?if $(sys.BUILDARCH) != x86?>
         <Property Id="PACKAGE_IS_WIN64" Value="1" Secure="yes" />
-        <?endif?>
         <?if $(var.InstallerScope) = "perUser"?>
         <Property Id="ALLUSERS" Secure="yes" Value="2" />
         <Property Id="MSIINSTALLPERUSER" Secure="yes" Value="1" />
@@ -115,11 +101,6 @@
         <StandardDirectory Id="ProgramFiles6432Folder">
             <Directory Id="INSTALLDIR" Name="$(var.ProductName)" />
         </StandardDirectory>
-        <?if $(sys.BUILDARCH) != x86?>
-        <StandardDirectory Id="ProgramFilesFolder">
-            <Directory Id="INSTALLDIR32" Name="$(var.ProductName)" />
-        </StandardDirectory>
-        <?endif?>
 
         <!-- Reuse the previous install folders on upgrade -->
         <Property Id="PREVIOUS_INSTALLDIR">
@@ -129,33 +110,10 @@
         <!-- Don't override paths passed on the command line -->
         <SetProperty Id="INSTALLDIR" Value="[PREVIOUS_INSTALLDIR]" After="AppSearch"
             Sequence="both" Condition="PREVIOUS_INSTALLDIR AND NOT INSTALLDIR" />
-        <?if $(sys.BUILDARCH) != x86?>
-        <Property Id="PREVIOUS_INSTALLDIR32">
-            <RegistrySearch Id="PreviousInstallDir32Search" Root="$(var.MyHKMU)"
-                Key="Software\Classes\CLSID\$(var.CLSID)\InprocServer32" Type="file"
-                Bitness="always32" />
-        </Property>
-        <SetProperty Id="INSTALLDIR32" Value="[PREVIOUS_INSTALLDIR32]" After="AppSearch"
-            Sequence="both" Condition="PREVIOUS_INSTALLDIR32 AND NOT INSTALLDIR32" />
-        <?endif?>
 
         <Feature Id="ShExt" AllowAbsent="no" AllowAdvertise="no" Title="$(var.ProductName)"
             Description="Core files needed by all other features."
             Level="1">
-            <Component Id="ShExt32" Directory="$(var.InstallDir32)" Bitness="always32">
-                <File Id="OpenHashTab32.dll" Source="$(var.BuildDirectory32)\OpenHashTab32.dll">
-                    <Class Id="$(var.CLSID)" Context="InprocServer32"
-                        Description="$(var.ProductName)"
-                        Advertise="no" ThreadingModel="Apartment" />
-                </File>
-                <?if $(var.InstallerScope) = "perMachine"?>
-                <RegistryValue Root="HKLM"
-                    Key="Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Approved"
-                    Name="$(var.CLSID)" Value="$(var.ProductName)" Type="string" />
-                <?endif?>
-            </Component>
-
-            <?if $(sys.BUILDARCH) != x86?>
             <Component Id="ShExt64" Directory="INSTALLDIR">
                 <File Id="OpenHashTab64.dll" Source="$(var.BuildDirectory)\OpenHashTab64.dll">
                     <Class Id="$(var.CLSID)" Context="InprocServer32"
@@ -168,7 +126,6 @@
                     Name="$(var.CLSID)" Value="$(var.ProductName)" Type="string" />
                 <?endif?>
             </Component>
-            <?endif?>
 
             <?if $(var.InstallerScope) = "perUser"?>
             <!-- HKCU shares this key between 32-bit and 64-bit, so one entry is enough -->
