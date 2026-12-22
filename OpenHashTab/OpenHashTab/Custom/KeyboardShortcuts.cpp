@@ -65,16 +65,8 @@ void InstallKeyboardShortcuts(HWND dialog) {
   EnumChildWindows(dialog, InstallChild, reinterpret_cast<LPARAM>(dialog));
 }
 
-std::wstring HashesMenuText(const wchar_t* original) {
-  // Remove existing mnemonic markers, preserving escaped literal ampersands.
-  std::wstring text;
-  for (const wchar_t* ch = original; *ch; ++ch) {
-    if (*ch == L'&' && ch[1] != L'&')
-      continue;
-    text += *ch;
-    if (*ch == L'&' && ch[1] == L'&')
-      text += *++ch;
-  }
-  return text + L" (&F)";
+std::wstring HashesMenuText(const wchar_t*) {
+  // Keep the classic Explorer menu label short and the F mnemonic active.
+  return L"Hash (&F)";
 }
 }
