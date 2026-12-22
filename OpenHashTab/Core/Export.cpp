@@ -46,7 +46,7 @@ namespace {
       "{0} https://github.com/byronlai99/OpenHashTabX/{3}"
       "{0}{3}",
       comment,
-      OHT_VERSION,
+      "3.20",
       options.banner_date ? " at " + TimeIso8601(*options.banner_date) : std::string{},
       line_end
     );
