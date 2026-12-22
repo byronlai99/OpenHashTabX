@@ -426,21 +426,41 @@ SIZE MainDialog::GetRestoredSize() const {
 }
 
 void MainDialog::RestoreWindowSize() {
-  if (_settings.window_width > 0 && _settings.window_height > 0) {
-    MONITORINFO monitor{};
-    monitor.cbSize = sizeof(monitor);
-    GetMonitorInfoW(MonitorFromWindow(_hwnd, MONITOR_DEFAULTTONEAREST), &monitor);
-    const auto& work = monitor.rcWork;
-    RECT rect;
-    GetWindowRect(_hwnd, &rect);
-
-    // Clamp to the current monitor in case the saved size is too big.
-    const auto width = std::min(utl::GetDpiScaledPixels(_hwnd, _settings.window_width), static_cast<int>(work.right - work.left));
-    const auto height = std::min(utl::GetDpiScaledPixels(_hwnd, _settings.window_height), static_cast<int>(work.bottom - work.top));
-    const auto x = std::clamp(rect.left, work.left, work.right - width);
-    const auto y = std::clamp(rect.top, work.top, work.bottom - height);
-    SetWindowPos(_hwnd, nullptr, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+  // Standalone windows open beside the cursor instead of at the dialog template's
+  // default top-left position. Property-sheet tabs retain Explorer's own placement.
+  POINT cursor{};
+  if (!GetCursorPos(&cursor)) {
+    _initial_size = GetRestoredSize();
+    return;
   }
+
+  MONITORINFO monitor{};
+  monitor.cbSize = sizeof(monitor);
+  if (!GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST), &monitor)) {
+    _initial_size = GetRestoredSize();
+    return;
+  }
+
+  const auto& work = monitor.rcWork;
+  RECT rect{};
+  GetWindowRect(_hwnd, &rect);
+
+  // Preserve the saved standalone size, while respecting the cursor monitor.
+  const auto width = std::min(
+    _settings.window_width > 0 ? utl::GetDpiScaledPixels(_hwnd, _settings.window_width) : static_cast<int>(rect.right - rect.left),
+    static_cast<int>(work.right - work.left)
+  );
+  const auto height = std::min(
+    _settings.window_height > 0 ? utl::GetDpiScaledPixels(_hwnd, _settings.window_height) : static_cast<int>(rect.bottom - rect.top),
+    static_cast<int>(work.bottom - work.top)
+  );
+
+  constexpr int gap = 12;
+  // Prefer the left of the pointer; reverse to the right when it would overflow.
+  const auto left = cursor.x - width - gap;
+  const auto x = std::clamp(left >= work.left ? left : cursor.x + gap, work.left, work.right - width);
+  const auto y = std::clamp(cursor.y - height / 2, work.top, work.bottom - height);
+  SetWindowPos(_hwnd, nullptr, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
   _initial_size = GetRestoredSize();
 }
 
