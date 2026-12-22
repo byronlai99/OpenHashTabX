@@ -26,19 +26,22 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 # Pass /Zi manually below; CMake's default debug flag breaks when clang-cl assembles .S files.
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "")
 
+option(OHT_DEBUG_SYMBOLS "Generate debug symbols and PDB files" ON)
 add_compile_options(
-        "$<$<COMPILE_LANGUAGE:C,CXX>:-flto;/guard:cf;/Zi>"
+        "$<$<COMPILE_LANGUAGE:C,CXX>:-flto;/guard:cf>"
 )
+if (OHT_DEBUG_SYMBOLS)
+    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:/Zi>")
+    add_link_options(/DEBUG /PDBALTPATH:%_PDB%)
+endif ()
 
 add_link_options(
         /BREPRO
-        /PDBALTPATH:%_PDB%
         /FILEALIGN:0x1000
         /cetcompat
         /guard:cf
         /OPT:REF
         /OPT:ICF=10
-        /DEBUG
         # Static CRT with dynamic UCRT (hybrid CRT)
         /NODEFAULTLIB:libucrt$<$<CONFIG:Debug>:d>.lib
         /DEFAULTLIB:ucrt$<$<CONFIG:Debug>:d>.lib

@@ -32,60 +32,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Cache LLVM
-        id: llvm-cache
-        uses: actions/cache@v5
+      - name: Prepare x64 build
+        uses: ./.github/actions/prepare-x64
         with:
-          path: ${{ runner.temp }}/oht-llvm-23.1.3
-          key: llvm-windows-x64-23.1.3-v1
-
-      - name: Install LLVM
-        run: |
-          $root = Join-Path $env:RUNNER_TEMP 'oht-llvm-23.1.3'
-          $bin = Join-Path $root 'bin'
-          if (-not (Test-Path "$bin\clang-cl.exe")) {
-            $clang = Get-Command clang-cl -ErrorAction SilentlyContinue
-            if (-not ($clang -and ((& $clang.Source --version | Out-String) -match 'clang version 23\.1\.3\b'))) {
-              choco uninstall llvm --no-progress -y
-              choco install llvm --version=23.1.3 --no-progress -y
-              if ($LASTEXITCODE -ne 0) { throw "LLVM installation failed" }
-              $clang = Get-Item "$env:ProgramFiles\LLVM\bin\clang-cl.exe"
-              $source = Split-Path (Split-Path $clang.FullName)
-            } else {
-              $source = Split-Path (Split-Path $clang.Source)
-            }
-            New-Item -ItemType Directory -Force -Path $root | Out-Null
-            Copy-Item "$source\*" $root -Recurse -Force
-          }
-          if (-not ((& "$bin\clang-cl.exe" --version | Out-String) -match 'clang version 23\.1\.3\b')) { throw "Unexpected LLVM version" }
-          $bin >> $env:GITHUB_PATH
-
-      - name: Install NASM
-        run: |
-          if (-not (Get-Command nasm -ErrorAction SilentlyContinue) -and -not (Test-Path "$Env:ProgramFiles\NASM\nasm.exe")) {
-            winget install --source winget --exact --id NASM.NASM --disable-interactivity --accept-source-agreements --accept-package-agreements
-            if ($LASTEXITCODE -ne 0) { throw "NASM installation failed" }
-          }
-          echo "$Env:ProgramFiles\NASM" >> $Env:GITHUB_PATH
-
-      - name: Set up compiler cache
-        uses: mozilla-actions/sccache-action@v0.0.9
-
-      - name: Cache third-party sources
-        uses: actions/cache@v5
-        with:
-          path: build/x64/_deps/*-src
-          key: deps-windows-x64-${{ hashFiles('**/CMakeLists.txt') }}
-
-      - name: Configure x64
-        run: |
-          $args = @('--preset', 'x64', '-DCMAKE_C_COMPILER_LAUNCHER=sccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=sccache', '-DCMAKE_SHARED_LINKER_FLAGS_INIT=/lldignoreenv /opt:lldltojobs=4')
-          foreach ($dep in @('boringssl', 'blake3', 'xkcp', 'xxhash', 'phnt', 'googletest')) {
-            $src = Join-Path $env:GITHUB_WORKSPACE "build/x64/_deps/$dep-src"
-            if (Test-Path $src) { $args += "-DFETCHCONTENT_SOURCE_DIR_$($dep.ToUpperInvariant())=$src" }
-          }
-          cmake @args
-          if ($LASTEXITCODE -ne 0) { throw "Configure failed" }
+          debug-symbols: 'OFF'
 
       - name: Build x64
         run: cmake --build --preset x64 --target OpenHashTab
