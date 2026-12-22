@@ -24,7 +24,7 @@ jobs:
           debug-symbols: 'OFF'
 
       - name: Build x64
-        run: cmake --build --preset x64
+        run: cmake --build --preset x64 --target OpenHashTab StandaloneStub
 
       - name: Compiler cache statistics
         if: always()

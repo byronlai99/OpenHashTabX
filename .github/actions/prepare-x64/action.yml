@@ -12,7 +12,7 @@ runs:
     uses: actions/cache@v5
     with:
       path: ${{ runner.temp }}/oht-llvm-23.1.3
-      key: llvm-windows-x64-23.1.3-v3
+      key: llvm-windows-x64-23.1.3-v4
 
   - name: Install LLVM
     shell: pwsh
@@ -37,6 +37,10 @@ runs:
         Get-ChildItem "$root\bin" -Filter '*.pdb' -ErrorAction SilentlyContinue | Remove-Item -Force
         # Keep the compiler, linker, resource tools and runtime DLLs; omit standalone analysis utilities.
         foreach ($pattern in @('clangd.exe','clang-tidy.exe','clang-format.exe','clang-query.exe','clang-check.exe','lldb*.exe','llvm-exegesis.exe','llvm-mca.exe')) {
+          Get-ChildItem "$root\bin" -Filter $pattern -ErrorAction SilentlyContinue | Remove-Item -Force
+        }
+        # Retain all runtime DLLs, libraries, headers and resource/compiler drivers.
+        foreach ($pattern in @('llvm-bolt*.exe','llvm-profdata.exe','llvm-cov.exe','llvm-symbolizer.exe','llvm-dwarfdump.exe','llvm-pdbutil.exe','llvm-objdump.exe','llvm-mc.exe','llvm-dis.exe','llvm-as.exe','opt.exe','llc.exe','lli.exe','llvm-reduce.exe','llvm-stress.exe','llvm-c-test.exe','clang-repl.exe','clang-doc.exe','clang-include-fixer.exe','clang-rename.exe')) {
           Get-ChildItem "$root\bin" -Filter $pattern -ErrorAction SilentlyContinue | Remove-Item -Force
         }
       }
