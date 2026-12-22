@@ -114,7 +114,7 @@ In a file that has the extension of a checksum file, lines that are not understo
 
 [OpenHashTabX development builds (dev)](https://github.com/byronlai99/OpenHashTabX/actions?query=branch%3Adev)
 
-For the complete Windows x64 installer, run [Installer - Windows x64](https://github.com/byronlai99/OpenHashTabX/actions/workflows/installer.yml) using **Run workflow** on `dev`. Download the `OpenHashTabX-3.2.0-x64-Installer` artifact, which contains the machine-wide MSI. The installer includes only the native x64 shell extension and the standalone launcher; it preserves upstream install/upgrade registration behavior.
+For the complete Windows x64 installer, run [Installer - Windows x64](https://github.com/byronlai99/OpenHashTabX/actions/workflows/installer.yml) using **Run workflow** on `dev`. Download the `OpenHashTabX-3.2.0-User-x64-Installer` artifact, which contains the per-user MSI (`OpenHashTabX_3.2.0_User_x64.msi`). The installer includes only the native x64 shell extension and the standalone launcher; it preserves upstream install/upgrade registration behavior.
 
 The standard [CI](https://github.com/byronlai99/OpenHashTabX/actions/workflows/ci.yml) continues to upload only the `OpenHashTab64` DLL artifact.
 

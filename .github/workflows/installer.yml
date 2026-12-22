@@ -58,15 +58,16 @@ jobs:
             if (-not (Test-Path $path)) { throw "Missing: $path" }
           }
 
-      - name: Build machine-wide installer
+      - name: Build per-user installer
         run: |
           New-Item -ItemType Directory -Path build/installer -Force | Out-Null
-          wix build Setup/Package.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d InstallerScope=perMachine -d "BuildDirectory=build/x64/bin" -o build/installer/OpenHashTabX_3.2.0_x64.msi
-          wix msi validate -sice ICE61 build/installer/OpenHashTabX_3.2.0_x64.msi
+          wix build Setup/Package.wxs -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d InstallerScope=perUser -d "BuildDirectory=build/x64/bin" -o build/installer/OpenHashTabX_3.2.0_User_x64.msi
+          if ($LASTEXITCODE -ne 0) { throw "WiX build failed" }
+          wix msi validate -sice ICE61 build/installer/OpenHashTabX_3.2.0_User_x64.msi
 
       - name: Upload installer
         uses: actions/upload-artifact@v7
         with:
-          name: OpenHashTabX-3.2.0-x64-Installer
-          path: build/installer/OpenHashTabX_3.2.0_x64.msi
+          name: OpenHashTabX-3.2.0-User-x64-Installer
+          path: build/installer/OpenHashTabX_3.2.0_User_x64.msi
           if-no-files-found: error

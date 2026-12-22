@@ -5,10 +5,10 @@ Default development branch: `dev`.
 ## Workflows
 
 - `.github/workflows/ci.yml`: push, PR and manual DLL-only build; target OpenHashTab; no test execution or MSI.
-- `.github/workflows/installer.yml`: manual x64 MSI; builds only OpenHashTab and StandaloneStub; test executables are neither built nor run.
+- `.github/workflows/installer.yml`: manual per-user x64 MSI (`InstallerScope=perUser`); builds only OpenHashTab and StandaloneStub; test executables are neither built nor run.
 - `.github/actions/prepare-x64/action.yml`: shared LLVM 23.1.3, NASM, SCCache, dependency cache and CMake configure.
 - Both workflows use OHT_DEBUG_SYMBOLS=OFF, retain full LTO and CFG, and use four LLD LTO jobs for the shared library.
-- Setup/Package.wxs packages the native x64 DLL and standalone launcher only. No x86 COM registration. Upstream architecture presets remain in source.
+- Setup/Package.wxs retains both upstream scope definitions; the supported workflow selects per-user only, preserving the existing user upgrade code. It packages the native x64 DLL and standalone launcher only. No x86 COM registration. Upstream architecture presets remain in source.
 
 ## Cache policy
 
