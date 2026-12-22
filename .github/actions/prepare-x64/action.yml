@@ -62,7 +62,9 @@ runs:
       $identity = @($env:ImageOS, $env:ImageVersion, $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, (clang-cl --version | Out-String), (cmake --version | Out-String), (ninja --version | Out-String), (nasm -v | Out-String)) -join "`n"
       $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity)))
       "fingerprint=$hash" >> $env:GITHUB_OUTPUT
-      $config = git ls-tree -r HEAD | Where-Object { $_ -match '(?:^|/|\t)(CMakeLists\.txt|CMakePresets\.json)$|\.cmake
+      $config = git ls-tree -r HEAD | Where-Object { $_ -match '(?:^|/|\t)(CMakeLists\.txt|CMakePresets\.json)$|\.cmake$' }
+      $depsHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($config -join "`n"))))
+      "deps=$depsHash" >> $env:GITHUB_OUTPUT
 
   - name: Restore Ninja build snapshot
     id: ninja-cache
@@ -105,46 +107,6 @@ runs:
           }
         }
       }
-
-  - name: Configure x64
-    shell: pwsh
-    run: |
-      $args = @('--preset', 'x64', '-DCMAKE_C_COMPILER_LAUNCHER=sccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=sccache', '-DCMAKE_SHARED_LINKER_FLAGS_INIT=/lldignoreenv /opt:lldltojobs=4')
-      foreach ($dep in @('boringssl', 'blake3', 'xkcp', 'xxhash', 'phnt', 'googletest')) {
-        $src = Join-Path $env:GITHUB_WORKSPACE "build/x64/_deps/$dep-src"
-        if (Test-Path $src) { $args += "-DFETCHCONTENT_SOURCE_DIR_$($dep.ToUpperInvariant())=$src" }
-      }
-      $args += '-DOHT_DEBUG_SYMBOLS=${{ inputs.debug-symbols }}'
-      cmake @args
-      if ($LASTEXITCODE -ne 0) { throw "Configure failed" }
- }
-      $depsHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($config -join "`n"))))
-      "deps=$depsHash" >> $env:GITHUB_OUTPUT
-
-  - name: Restore Ninja build snapshot
-    id: ninja-cache
-    uses: actions/cache@v5
-    with:
-      path: |
-        build/x64
-        !build/x64/_deps/*-src
-      key: ninja-x64-v1-${{ steps.build-env.outputs.fingerprint }}-${{ inputs.debug-symbols }}-${{ github.sha }}
-
-  - name: Validate restored snapshot
-    if: steps.ninja-cache.outputs.cache-hit == 'true'
-    shell: pwsh
-    run: |
-      # Only exact-commit snapshots are reused; never restore a different revision.
-      # Checkout timestamps are intentionally left untouched so Ninja can rebuild dirty inputs.
-      if (-not (Test-Path build/x64/CMakeCache.txt)) {
-        Remove-Item build/x64 -Recurse -Force
-      }
-
-  - name: Cache third-party sources
-    uses: actions/cache@v5
-    with:
-      path: build/x64/_deps/*-src
-      key: deps-windows-x64-${{ hashFiles('**/CMakeLists.txt') }}
 
   - name: Configure x64
     shell: pwsh
