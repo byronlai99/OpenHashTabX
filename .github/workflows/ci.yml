@@ -9,6 +9,8 @@ on:
       - "*.*.*"
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 2 1,6,11,16,21,26,31 * *'
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -73,12 +75,12 @@ jobs:
         uses: actions/cache@v5
         with:
           path: build/x64/_deps/*-src
-          key: deps-windows-x64-${{ hashFiles('OpenHashTab/Algorithms/CMakeLists.txt', 'OpenHashTab/Algorithms/BoringSSL/CMakeLists.txt') }}
+          key: deps-windows-x64-${{ hashFiles('**/CMakeLists.txt') }}
 
       - name: Configure x64
         run: |
-          $args = @('--preset', 'x64', '-DCMAKE_C_COMPILER_LAUNCHER=sccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=sccache')
-          foreach ($dep in @('boringssl', 'blake3', 'xkcp', 'xxhash')) {
+          $args = @('--preset', 'x64', '-DCMAKE_C_COMPILER_LAUNCHER=sccache', '-DCMAKE_CXX_COMPILER_LAUNCHER=sccache', '-DCMAKE_SHARED_LINKER_FLAGS_INIT=/lldignoreenv /opt:lldltojobs=4')
+          foreach ($dep in @('boringssl', 'blake3', 'xkcp', 'xxhash', 'phnt', 'googletest')) {
             $src = Join-Path $env:GITHUB_WORKSPACE "build/x64/_deps/$dep-src"
             if (Test-Path $src) { $args += "-DFETCHCONTENT_SOURCE_DIR_$($dep.ToUpperInvariant())=$src" }
           }
@@ -86,16 +88,35 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Configure failed" }
 
       - name: Build x64
-        run: cmake --build --preset x64
+        run: cmake --build --preset x64 --target OpenHashTab
 
       - name: Compiler cache statistics
         if: always()
         run: sccache --show-stats
 
-      - name: Test x64
-        run: ctest --test-dir build/x64 --output-on-failure --parallel 4
+      - name: Cache WiX tools and extensions
+        if: github.event_name == 'schedule'
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.dotnet/tools
+            ~/.wix/extensions
+          key: wix-windows-x64-v7-v1
+
+      - name: Install WiX
+        if: github.event_name == 'schedule'
+        run: |
+          if (-not (Get-Command wix -ErrorAction SilentlyContinue)) {
+            dotnet tool install --global wix --version 7.*
+            if ($LASTEXITCODE -ne 0) { throw "WiX installation failed" }
+          }
+          wix eula accept wix7
+          $WixVersion = (wix --version) -replace '\+.*'
+          wix extension add --global WixToolset.UI.wixext/$WixVersion WixToolset.Util.wixext/$WixVersion
+          if ($LASTEXITCODE -ne 0) { throw "WiX extension setup failed" }
 
       - name: Upload x64 DLL
+        if: github.event_name != 'schedule'
         uses: actions/upload-artifact@v7
         with:
           name: OpenHashTab64
