@@ -15,3 +15,8 @@ Manual Windows regression checklist:
 - Build with upstream CI and verify the DLL before release.
 
 Historical sources: 7292fdc, c393649, 804fb9c. No old build, crash dump, branding or hashing changes are ported.
+
+
+## CI maintenance
+
+See [CI maintenance notes](CI_MAINTENANCE.md) for the shared x64 build module, cache policy and packaging workflow.

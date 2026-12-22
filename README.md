@@ -37,7 +37,7 @@ OpenHashTab is a shell extension for conveniently calculating and checking file 
 
 ## System requirements
 
-* Windows 7 or later (x86 / x64 / ARM64)
+* Windows 7 or later (native x64 for OpenHashTabX builds; UCRT required)
 
 ## Usage
 
@@ -114,7 +114,7 @@ In a file that has the extension of a checksum file, lines that are not understo
 
 [OpenHashTabX development builds (dev)](https://github.com/byronlai99/OpenHashTabX/actions?query=branch%3Adev)
 
-For the complete Windows x64 installer, run [Installer - Windows x64](https://github.com/byronlai99/OpenHashTabX/actions/workflows/installer.yml) using **Run workflow** on `dev`. Download the `OpenHashTabX-3.2.0-x64-Installer` artifact, which contains the machine-wide MSI. The installer includes x86 and x64 shell extensions and the standalone launcher; it preserves upstream install/upgrade registration behavior.
+For the complete Windows x64 installer, run [Installer - Windows x64](https://github.com/byronlai99/OpenHashTabX/actions/workflows/installer.yml) using **Run workflow** on `dev`. Download the `OpenHashTabX-3.2.0-x64-Installer` artifact, which contains the machine-wide MSI. The installer includes only the native x64 shell extension and the standalone launcher; it preserves upstream install/upgrade registration behavior.
 
 The standard [CI](https://github.com/byronlai99/OpenHashTabX/actions/workflows/ci.yml) continues to upload only the `OpenHashTab64` DLL artifact.
 
@@ -132,14 +132,14 @@ Requirements:
 * LLVM 23, CMake 3.31 or later, Ninja and NASM on `PATH`
 * For the installers: PowerShell 7.4 or later and WiX Toolset 7 with its UI and Util extensions.
 
-The [CI workflow](.github/workflows/ci.yml) builds and tests x64 only, uploading the DLL without MSI, EXE or PDB artifacts. Upstream multi-architecture build instructions below remain available.
+The [CI workflow](.github/workflows/ci.yml) builds only the x64 DLL target, without compiling or running test executables. Both CI and Installer disable PDB generation and share the same build preparation module and compiler cache. See [CI maintenance notes](docs/CI_MAINTENANCE.md). Upstream multi-architecture CMake presets remain available.
 
 Each architecture has a CMake preset (`x86`, `x64`, `ARM64`). They work from any shell, a developer command prompt is not needed:
 
     cmake --preset x64
     cmake --build --preset x64
 
-[build_all.ps1](build_all.ps1) builds all three architectures and packages them into the installers in `build\installer`.
+Use the manual x64 Installer workflow for packaging. The upstream `build_all.ps1` is retained for reference and is not the supported packaging path for this x64-only fork.
 
 ## Relationship to HashTab
 

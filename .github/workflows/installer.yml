@@ -21,7 +21,7 @@ jobs:
       - name: Prepare x64 build
         uses: ./.github/actions/prepare-x64
         with:
-          debug-symbols: 'ON'
+          debug-symbols: 'OFF'
 
       - name: Build x64
         run: cmake --build --preset x64
