@@ -28,3 +28,7 @@ Full tests locally: configure x64, build default targets, then run `ctest --test
 ## Verification
 
 Check CI logs for SCCache hits/misses, cache restore/save durations and actual DLL output. Verify manual MSI validation and installation after changes. Cache performance and cross-workflow reuse require successful runs; do not treat configured caching as measured speedup.
+
+## Incremental snapshot experiment
+
+Exact-commit Ninja build snapshots include static libraries, ISA bitcode/objects and Ninja state. Keys include runner image, workspace paths, tool versions, debug-symbol mode and commit SHA. No cross-commit fallback is enabled: checkout timestamps remain authoritative. Source caches remain separate. LLVM v3 omits selected standalone analysis utilities. Markdown and docs-only changes skip push/PR CI. Measure restore/save overhead before expanding this experiment.

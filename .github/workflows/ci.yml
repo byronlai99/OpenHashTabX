@@ -7,7 +7,13 @@ on:
       - dev
     tags:
       - "*.*.*"
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
   schedule:
     - cron: '17 2 1,6,11,16,21,26,31 * *'

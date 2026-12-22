@@ -12,7 +12,7 @@ runs:
     uses: actions/cache@v5
     with:
       path: ${{ runner.temp }}/oht-llvm-23.1.3
-      key: llvm-windows-x64-23.1.3-v2
+      key: llvm-windows-x64-23.1.3-v3
 
   - name: Install LLVM
     shell: pwsh
@@ -35,6 +35,10 @@ runs:
           if (Test-Path "$source\$part") { Copy-Item "$source\$part" $root -Recurse -Force }
         }
         Get-ChildItem "$root\bin" -Filter '*.pdb' -ErrorAction SilentlyContinue | Remove-Item -Force
+        # Keep the compiler, linker, resource tools and runtime DLLs; omit standalone analysis utilities.
+        foreach ($pattern in @('clangd.exe','clang-tidy.exe','clang-format.exe','clang-query.exe','clang-check.exe','lldb*.exe','llvm-exegesis.exe','llvm-mca.exe')) {
+          Get-ChildItem "$root\bin" -Filter $pattern -ErrorAction SilentlyContinue | Remove-Item -Force
+        }
       }
       if (-not ((& "$bin\clang-cl.exe" --version | Out-String) -match 'clang version 23\.1\.3\b')) { throw "Unexpected LLVM version" }
       $bin >> $env:GITHUB_PATH
@@ -50,6 +54,33 @@ runs:
 
   - name: Set up compiler cache
     uses: mozilla-actions/sccache-action@v0.0.9
+
+  - name: Fingerprint incremental build environment
+    id: build-env
+    shell: pwsh
+    run: |
+      $identity = @($env:ImageOS, $env:ImageVersion, $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP, (clang-cl --version | Out-String), (cmake --version | Out-String), (ninja --version | Out-String), (nasm -v | Out-String)) -join "`n"
+      $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($identity)))
+      "fingerprint=$hash" >> $env:GITHUB_OUTPUT
+
+  - name: Restore Ninja build snapshot
+    id: ninja-cache
+    uses: actions/cache@v5
+    with:
+      path: |
+        build/x64
+        !build/x64/_deps/*-src
+      key: ninja-x64-v1-${{ steps.build-env.outputs.fingerprint }}-${{ inputs.debug-symbols }}-${{ github.sha }}
+
+  - name: Validate restored snapshot
+    if: steps.ninja-cache.outputs.cache-hit == 'true'
+    shell: pwsh
+    run: |
+      # Only exact-commit snapshots are reused; never restore a different revision.
+      # Checkout timestamps are intentionally left untouched so Ninja can rebuild dirty inputs.
+      if (-not (Test-Path build/x64/CMakeCache.txt)) {
+        Remove-Item build/x64 -Recurse -Force
+      }
 
   - name: Cache third-party sources
     uses: actions/cache@v5
