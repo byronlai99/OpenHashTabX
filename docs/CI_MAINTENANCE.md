@@ -36,3 +36,18 @@ Exact-commit Ninja build snapshots include static libraries, ISA bitcode/objects
 ## Measured baseline
 
 CI 50980083856: 124 s, 398/398 SCCache hits. CI 51013401031: 99 s, 143/143 hits, 159 Ninja steps, LLVM v3 960 MiB, Ninja v1 91 MiB. Installer 51014301909: 207 s, successful. Ninja v2 and LLVM v4 require fresh verification.
+
+## Release handoff: 3.20X-r1 (2026-12-22)
+
+Published release: https://github.com/byronlai99/OpenHashTabX/releases/tag/3.20X-r1
+
+| Asset | Scope | Bytes | Build run |
+| --- | --- | ---: | --- |
+| OpenHashTabX_3.2.0_User_x64.msi | Current user (recommended) | 1598869 | 51021613794 |
+| OpenHashTabX_3.2.0_Machine_x64.msi | All users (administrator) | 1598793 | 51017904410 |
+
+Both assets verified present on the release. Machine build commit `978f8a709531e24881a133a5bc95136bf1b63e86`; User build commit `67dff6cb4bbada6fb852bd94b98e27f4531a1edf`. User installer completed successfully in 79 seconds elapsed run time. CI 51020145433 succeeded at the User commit. The release tag is retained; the User asset was built from a later packaging-only revision. Do not assume both assets were built from the tag itself.
+
+Future releases: use manual User x64 installer only unless Machine is explicitly requested. Preserve per-user upgrade code `23575320-6571-41ae-b38a-e43a773f645a` and machine upgrade code `c0e09c23-c511-4ac2-885c-fed34f0dc35f`. Upgrade within the same scope; uninstall before switching scope. No x86 or ARM64 release packages. Successful build does not establish real Windows upgrade testing.
+
+Download the verified User installer artifact and upload its MSI to the intended release using `gh run download` and `gh release upload`. Automatic CI artifacts contain only the DLL, not MSI. Never rename a Machine binary to User or vice versa. Keep existing release assets unless replacement is explicitly requested.
