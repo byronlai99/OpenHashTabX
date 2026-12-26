@@ -837,9 +837,9 @@ void MainDialog::OnExportClicked() {
     // Empty if the files share no common root.
     const auto& directory = _files.GetBase();
     const auto name = ExportBaseName() + L"." + extension;
-    // Shift-click saves directly to the default path without showing a dialog.
+    // Save beside the source by default; Shift-click explicitly requests a different location.
     const auto is_shift = !!HIBYTE(GetKeyState(VK_SHIFT));
-    const auto sumfile_path = is_shift && !directory.IsEmpty()
+    const auto sumfile_path = !is_shift && !directory.IsEmpty()
                                 ? directory / name
                                 : utl::SaveDialog(_hwnd, directory, name.c_str());
     if (!sumfile_path.IsEmpty()) {
