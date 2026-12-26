@@ -31,3 +31,7 @@ See [CI maintenance notes](CI_MAINTENANCE.md) for the shared x64 build module, c
 ## Upstream update checklist
 
 Sync upstream into a separate branch first. Preserve the custom module and integration points, cursor placement, export banner and tests, fork branding, x64 packaging and shared CI action. Review upstream installer upgrade codes and registration changes before merging. Run full tests and manually verify Explorer shortcuts, window placement, export formats and same-scope MSI upgrades. Merge into `dev` only after verification.
+
+## Direct export (post-r1)
+
+`MainDialog::OnExportClicked()` now saves directly to the existing default source directory on Export or E. Shift-click opens the Save dialog; no-common-root selections also fall back to the dialog. Existing filename rules, asynchronous writing, overwrite behavior and error handling are unchanged. Regression: single file, multiple files, Shift-click, cross-volume selection, and E shortcut. Implementation commit `d4b11d1dfe7672795a3e40e2584d7aa77b18f61a`.
